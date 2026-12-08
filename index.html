@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>오목 온라인 — 2인 실시간 대전</title>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg: #14161b;
+      --panel: #1e222a;
+      --panel-light: #272c36;
+      --border: #323846;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: radial-gradient(circle at top, #1f2430 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1020px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .brand-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #555, #0a0a0a);
+      border: 1px solid #444;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .header-right { display: flex; align-items: center; gap: 8px; }
+
+    .badge {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .badge.connected .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .badge.connected { color: #d1fae5; border-color: rgba(16, 185, 129, 0.4); }
+    .badge.waiting .dot { background: var(--accent); animation: pulse 1.3s infinite; }
+    .badge.waiting { color: #fef3c7; border-color: rgba(245, 158, 11, 0.4); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-icon {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      font-size: 0.85rem;
+    }
+    .btn-icon:hover:not(:disabled) { background: #313744; }
+
+    .btn-primary { background: var(--accent); color: #111827; padding: 12px 18px; font-size: 0.96rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 16px;
+      font-size: 0.92rem;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #313744; }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+
+    main {
+      width: 100%;
+      max-width: 1020px;
+      padding: 0 16px 32px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    #lobby-screen {
+      width: 100%;
+      max-width: 460px;
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .lobby-title { margin: 0; font-size: 1.4rem; text-align: center; }
+    .lobby-sub { margin: 4px 0 0; font-size: 0.9rem; color: var(--muted); text-align: center; line-height: 1.45; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+
+    input[type="text"] {
+      width: 100%;
+      background: #13161c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rule-option {
+      background: #151820;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      text-align: left;
+      color: var(--text);
+    }
+    .rule-option.active { border-color: var(--accent); background: rgba(245, 158, 11, 0.1); }
+    .rule-option .r-name { font-weight: 700; font-size: 0.92rem; display: block; }
+    .rule-option .r-desc { font-size: 0.76rem; color: var(--muted); margin-top: 3px; display: block; line-height: 1.35; }
+
+    .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.8rem; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+    .join-row { display: flex; gap: 8px; }
+    .join-row input { flex: 1; }
+
+    .local-warn {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .local-warn.show { display: block; }
+
+    #invite-box {
+      width: 100%;
+      max-width: 580px;
+      margin-bottom: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px 18px;
+    }
+
+    .invite-row { display: flex; gap: 8px; align-items: center; }
+    .invite-row input { font-size: 0.85rem; color: #fde68a; }
+
+    #game-screen {
+      width: 100%;
+      display: none;
+      grid-template-columns: minmax(0, 580px) minmax(260px, 1fr);
+      gap: 20px;
+      align-items: start;
+      justify-content: center;
+    }
+    @media (max-width: 880px) {
+      #game-screen { grid-template-columns: minmax(0, 580px); }
+    }
+
+    .board-column { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+
+    .players-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .player-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .player-card.active-turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.3), 0 6px 18px rgba(245, 158, 11, 0.14);
+    }
+
+    .stone-icon { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; }
+    .stone-icon.black { background: radial-gradient(circle at 32% 30%, #5b5b5b, #0c0c0c 72%); border: 1px solid #3a3a3a; }
+    .stone-icon.white { background: radial-gradient(circle at 32% 30%, #ffffff, #d1d5db 78%); border: 1px solid #9ca3af; }
+
+    .player-info { min-width: 0; flex: 1; }
+    .player-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .me-tag {
+      font-size: 0.68rem;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .player-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .center-meta {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+    }
+    .rule-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), inset 0 0 0 2px #8c6223;
+      background: #d8ac57;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    canvas#omok-board { width: 100%; height: 100%; display: block; cursor: pointer; }
+
+    .board-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(16, 185, 129, 0.15));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      padding: 11px 14px;
+    }
+    .board-banner.show { display: flex; }
+    .banner-text { font-weight: 700; font-size: 0.98rem; }
+
+    .board-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .toggle-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+
+    .side-column { display: flex; flex-direction: column; gap: 14px; }
+    .actions-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .chat-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .chat-title { font-size: 0.9rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+
+    .chat-messages {
+      height: 210px;
+      overflow-y: auto;
+      background: #13161c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.86rem;
+    }
+    .chat-msg { line-height: 1.4; word-break: break-word; }
+    .chat-msg .sender { font-weight: 700; margin-right: 6px; color: #fbbf24; }
+    .chat-msg.opp .sender { color: #60a5fa; }
+    .chat-msg.sys { color: var(--muted); font-size: 0.8rem; font-style: italic; }
+
+    .emoji-bar { display: flex; gap: 5px; }
+    .emoji-btn {
+      flex: 1;
+      min-width: 0;
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      padding: 6px 0;
+      font-size: 1.05rem;
+      border-radius: 8px;
+    }
+    .emoji-btn:hover:not(:disabled) { background: #333947; }
+
+    .chat-input-row { display: flex; gap: 6px; }
+    .chat-input-row input { padding: 9px 11px; font-size: 0.88rem; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 1.12rem; }
+    .modal p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+    .modal-btns { display: flex; gap: 10px; justify-content: center; }
+    .modal-btns button { flex: 1; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #111827;
+      color: #f9fafb;
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span>오목 온라인</span>
+    </div>
+    <div class="header-right">
+      <div id="conn-badge" class="badge">
+        <span class="dot"></span>
+        <span id="conn-text">대기 중</span>
+      </div>
+      <button id="sound-btn" class="btn-icon" title="효과음 켜기/끄기">🔊 소리</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 로비 화면 -->
+    <section id="lobby-screen" class="card">
+      <div>
+        <h1 class="lobby-title">친구와 링크로 오목 한 판!</h1>
+        <p class="lobby-sub">방을 만들고 초대 링크를 보내면<br>별도 가입 없이 2명이 바로 대국할 수 있습니다.</p>
+      </div>
+
+      <div id="lobby-local-warn" class="local-warn">
+        ⚠️ 현재 <strong>내 컴퓨터 내부 주소(로컬)</strong>에서 열려 있습니다.<br>
+        친구와 링크로 하려면 <code>index.html</code>을 Netlify Drop 등에 올려 <code>https://</code> 주소에서 열어주세요.
+      </div>
+
+      <div class="field">
+        <label for="nick-input">내 닉네임</label>
+        <input id="nick-input" type="text" maxlength="14" placeholder="닉네임 입력 (예: 바둑왕)" />
+      </div>
+
+      <div class="field">
+        <label>게임 규칙 선택</label>
+        <div class="rule-grid">
+          <button type="button" class="rule-option active" data-rule="renju">
+            <span class="r-name">렌주룰 (추천)</span>
+            <span class="r-desc">흑: 3·3 / 4·4 / 장목 금수<br>백: 금수 없음</span>
+          </button>
+          <button type="button" class="rule-option" data-rule="free">
+            <span class="r-name">일반룰 (자유)</span>
+            <span class="r-desc">금수 없이 5목 이상<br>만들면 즉시 승리</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="create-room-btn" class="btn-primary">새 방 만들기 (초대 링크 생성)</button>
+
+      <div class="divider">또는 초대 코드로 참가</div>
+
+      <div class="join-row">
+        <input id="join-code-input" type="text" placeholder="방 코드 또는 초대 링크 붙여넣기" />
+        <button id="join-room-btn" class="btn-secondary">참가</button>
+      </div>
+
+      <button id="local-mode-btn" class="btn-secondary">같은 기기에서 2인 대전 (오프라인)</button>
+    </section>
+
+    <!-- 초대 링크 안내 박스 -->
+    <section id="invite-box" class="card">
+      <div id="invite-local-warn" class="local-warn">
+        ⚠️ <strong>주의:</strong> 현재 로컬 주소(<code>file://</code> 또는 <code>localhost</code>)에서 실행 중입니다. 이 링크는 <strong>친구 컴퓨터에서는 열리지 않습니다.</strong><br>
+        Netlify Drop 등에 <code>index.html</code>을 업로드한 후 생성된 <code>https://</code> 사이트에서 방을 만들어 주세요!
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <strong style="font-size:0.95rem;">📩 상대방에게 아래 링크(또는 방 코드)를 보내세요</strong>
+        <span style="font-size:0.78rem; color:var(--muted);" id="room-code-label"></span>
+      </div>
+      <div class="invite-row">
+        <input id="invite-url-input" type="text" readonly />
+        <button id="copy-link-btn" class="btn-primary" style="padding:10px 14px; white-space:nowrap;">링크 복사</button>
+      </div>
+    </section>
+
+    <!-- 게임 화면 -->
+    <section id="game-screen">
+      <div class="board-column">
+        <div class="players-bar">
+          <div id="card-black" class="player-card active-turn">
+            <div class="stone-icon black"></div>
+            <div class="player-info">
+              <div class="player-name" id="name-black">흑돌</div>
+              <div class="player-sub" id="sub-black">선공</div>
+            </div>
+          </div>
+
+          <div class="center-meta">
+            <span class="rule-pill" id="rule-badge">렌주룰</span>
+            <span id="move-count">0수</span>
+          </div>
+
+          <div id="card-white" class="player-card">
+            <div class="stone-icon white"></div>
+            <div class="player-info">
+              <div class="player-name" id="name-white">백돌</div>
+              <div class="player-sub" id="sub-white">후공</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="result-banner" class="board-banner">
+          <span class="banner-text" id="result-text">흑 승리!</span>
+          <button id="banner-rematch-btn" class="btn-primary" style="padding:8px 14px; font-size:0.86rem;">다시 하기 (흑백 교대)</button>
+        </div>
+
+        <div class="board-wrap">
+          <canvas id="omok-board"></canvas>
+        </div>
+
+        <div class="board-options">
+          <label class="toggle-label">
+            <input type="checkbox" id="confirm-tap-toggle" />
+            <span>실수 방지 (두 번 탭하여 착수)</span>
+          </label>
+          <span id="turn-hint">흑돌 차례입니다.</span>
+        </div>
+      </div>
+
+      <div class="side-column">
+        <div class="card actions-card">
+          <div class="actions-grid">
+            <button id="undo-btn" class="btn-secondary">↩ 무르기</button>
+            <button id="rematch-btn" class="btn-secondary">🔄 다시 하기</button>
+            <button id="resign-btn" class="btn-danger">🏳 기권하기</button>
+            <button id="leave-btn" class="btn-secondary">🚪 나가기</button>
+          </div>
+        </div>
+
+        <div class="card chat-card" id="chat-card">
+          <div class="chat-title">
+            <span>💬 대화창</span>
+            <span id="relay-label" style="font-size:0.75rem; color:var(--muted); font-weight:500;">실시간 중계</span>
+          </div>
+          <div id="chat-messages" class="chat-messages"></div>
+          <div class="emoji-bar">
+            <button class="emoji-btn" data-emoji="👍">👍</button>
+            <button class="emoji-btn" data-emoji="👏">👏</button>
+            <button class="emoji-btn" data-emoji="😅">😅</button>
+            <button class="emoji-btn" data-emoji="🤔">🤔</button>
+            <button class="emoji-btn" data-emoji="🔥">🔥</button>
+            <button class="emoji-btn" data-emoji="😜" title="메롱">😜</button>
+            <button class="emoji-btn" data-emoji="⏰" title="빨리 두세요!">⏰</button>
+          </div>
+          <div class="chat-input-row">
+            <input id="chat-input" type="text" maxlength="80" placeholder="메시지 입력..." />
+            <button id="chat-send-btn" class="btn-primary" style="padding:9px 14px;">전송</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modal-title">알림</h3>
+      <p id="modal-desc"></p>
+      <div class="modal-btns" id="modal-btns"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const BOARD_SIZE = 15;
+      const EMPTY = 0, BLACK = 1, WHITE = 2;
+      const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+      const TOPIC_PREFIX = "omok-kr-v2/";
+
+      const BROKERS = [
+        { name: "Eclipse(443)", url: "wss://mqtt.eclipseprojects.io:443/mqtt" },
+        { name: "EMQX(8084)", url: "wss://broker.emqx.io:8084/mqtt" },
+      ];
+
+      const lobbyScreen = document.getElementById("lobby-screen");
+      const gameScreen = document.getElementById("game-screen");
+      const inviteBox = document.getElementById("invite-box");
+      const inviteUrlInput = document.getElementById("invite-url-input");
+      const roomCodeLabel = document.getElementById("room-code-label");
+      const lobbyLocalWarn = document.getElementById("lobby-local-warn");
+      const inviteLocalWarn = document.getElementById("invite-local-warn");
+      const nickInput = document.getElementById("nick-input");
+      const joinCodeInput = document.getElementById("join-code-input");
+      const connBadge = document.getElementById("conn-badge");
+      const connText = document.getElementById("conn-text");
+      const soundBtn = document.getElementById("sound-btn");
+      const relayLabel = document.getElementById("relay-label");
+
+      const canvas = document.getElementById("omok-board");
+      const ctx = canvas.getContext("2d");
+
+      const cardBlack = document.getElementById("card-black");
+      const cardWhite = document.getElementById("card-white");
+      const nameBlack = document.getElementById("name-black");
+      const nameWhite = document.getElementById("name-white");
+      const subBlack = document.getElementById("sub-black");
+      const subWhite = document.getElementById("sub-white");
+      const ruleBadge = document.getElementById("rule-badge");
+      const moveCountEl = document.getElementById("move-count");
+      const turnHint = document.getElementById("turn-hint");
+      const resultBanner = document.getElementById("result-banner");
+      const resultText = document.getElementById("result-text");
+      const confirmTapToggle = document.getElementById("confirm-tap-toggle");
+
+      const undoBtn = document.getElementById("undo-btn");
+      const rematchBtn = document.getElementById("rematch-btn");
+      const bannerRematchBtn = document.getElementById("banner-rematch-btn");
+      const resignBtn = document.getElementById("resign-btn");
+      const leaveBtn = document.getElementById("leave-btn");
+
+      const chatCard = document.getElementById("chat-card");
+      const chatMessages = document.getElementById("chat-messages");
+      const chatInput = document.getElementById("chat-input");
+      const chatSendBtn = document.getElementById("chat-send-btn");
+
+      const modalBackdrop = document.getElementById("modal-backdrop");
+      const modalTitle = document.getElementById("modal-title");
+      const modalDesc = document.getElementById("modal-desc");
+      const modalBtns = document.getElementById("modal-btns");
+      const toastEl = document.getElementById("toast");
+
+      const isLocalOrigin =
+        location.protocol === "file:" ||
+        location.hostname === "localhost" ||
+        location.hostname === "127.0.0.1" ||
+        location.hostname === "";
+      if (isLocalOrigin) {
+        lobbyLocalWarn.classList.add("show");
+      }
+
+      let client = null;
+      let connectTimeout = null;
+      let helloInterval = null;
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      const state = {
+        mode: "lobby",
+        role: null,
+        rule: "renju",
+        roomId: "",
+        brokerIdx: 0,
+        myId: "",
+        oppId: "",
+        myNick: localStorage.getItem("omok_nick") || "",
+        oppNick: "상대방",
+        board: createEmptyBoard(),
+        moves: [],
+        turn: BLACK,
+        hostColor: BLACK,
+        myColor: BLACK,
+        winner: 0,
+        winLine: [],
+        forbidden: createEmptyBoolBoard(),
+        hover: null,
+        pendingTap: null,
+        rematchSent: false,
+        rematchReceived: false,
+        connected: false,
+      };
+
+      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+        confirmTapToggle.checked = true;
+      }
+      if (state.myNick) nickInput.value = state.myNick;
+
+      function createEmptyBoard() {
+        return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
+      }
+      function createEmptyBoolBoard() {
+        return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(false));
+      }
+      function randomCode(len = 7) {
+        const chars = "abcdefghijkmnpqrstuvwxyz23456789";
+        let out = "";
+        for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
+      }
+
+      function setConnStatus(status, text) {
+        connBadge.className = "badge" + (status ? " " + status : "");
+        connText.textContent = text;
+      }
+
+      function showModal(title, desc, buttons) {
+        modalTitle.textContent = title;
+        modalDesc.textContent = desc;
+        modalBtns.innerHTML = "";
+        buttons.forEach((b) => {
+          const btn = document.createElement("button");
+          btn.textContent = b.label;
+          btn.className = b.className || "btn-primary";
+          btn.onclick = () => {
+            hideModal();
+            if (b.onClick) b.onClick();
+          };
+          modalBtns.appendChild(btn);
+        });
+        modalBackdrop.classList.add("show");
+      }
+      function hideModal() { modalBackdrop.classList.remove("show"); }
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function playStoneSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.06);
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+
+        const bufSize = Math.floor(ac.sampleRate * 0.025);
+        const buffer = ac.createBuffer(1, bufSize, ac.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
+        const noise = ac.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ac.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 1400;
+        const nGain = ac.createGain();
+        nGain.gain.setValueAtTime(0.28, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ac.destination);
+        noise.start(now);
+      }
+
+      function playWinSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const t = ac.currentTime + idx * 0.09;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.16, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        });
+      }
+
+      soundBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? "🔊 소리" : "🔇 음소거";
+        if (soundEnabled) ensureAudio();
+      });
+
+      document.querySelectorAll(".rule-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".rule-option").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.rule = btn.dataset.rule;
+        });
+      });
+
+      function inBounds(r, c) {
+        return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
+      }
+
+      function getWinningLine(board, r, c, color, allowOverline) {
+        for (const [dr, dc] of DIRS) {
+          const line = [[r, c]];
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc) && board[nr][nc] === color) { line.push([nr, nc]); nr += dr; nc += dc; }
+          nr = r - dr; nc = c - dc;
+          while (inBounds(nr, nc) && board[nr][nc] === color) { line.unshift([nr, nc]); nr -= dr; nc -= dc; }
+          if (allowOverline ? line.length >= 5 : line.length === 5) return line;
+        }
+        return null;
+      }
+
+      function isOverlineMove(board, r, c) {
+        for (const [dr, dc] of DIRS) {
+          let count = 1;
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr += dr; nc += dc; }
+          nr = r - dr; nc = c - dc;
+          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr -= dr; nc -= dc; }
+          if (count >= 6) return true;
+        }
+        return false;
+      }
+
+      function isExactFiveMove(board, r, c) {
+        for (const [dr, dc] of DIRS) {
+          let count = 1;
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr += dr; nc += dc; }
+          nr = r - dr; nc = c - dc;
+          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr -= dr; nc -= dc; }
+          if (count === 5) return true;
+        }
+        return false;
+      }
+
+      function getLineSlice(board, r, c, dr, dc) {
+        const arr = [];
+        for (let i = -5; i <= 5; i++) {
+          const nr = r + i * dr, nc = c + i * dc;
+          arr.push(inBounds(nr, nc) ? board[nr][nc] : -1);
+        }
+        return arr;
+      }
+
+      function getFourKeysOnSlice(slice) {
+        const keys = new Set();
+        for (let k = 0; k < slice.length; k++) {
+          if (slice[k] !== EMPTY) continue;
+          slice[k] = BLACK;
+          let l = k, h = k;
+          while (l - 1 >= 0 && slice[l - 1] === BLACK) l--;
+          while (h + 1 < slice.length && slice[h + 1] === BLACK) h++;
+          if (h - l + 1 === 5 && l <= 5 && 5 <= h) {
+            const existing = [];
+            for (let p = l; p <= h; p++) if (p !== k) existing.push(p);
+            keys.add(existing.join(","));
+          }
+          slice[k] = EMPTY;
+        }
+        return keys;
+      }
+
+      function isForbiddenInternal(board, r, c, depth) {
+        if (board[r][c] !== EMPTY) return false;
+        board[r][c] = BLACK;
+        try {
+          if (isExactFiveMove(board, r, c)) return false;
+          if (isOverlineMove(board, r, c)) return true;
+
+          let fours = 0, threes = 0;
+          for (const [dr, dc] of DIRS) {
+            const slice = getLineSlice(board, r, c, dr, dc);
+            const fourKeys = getFourKeysOnSlice(slice);
+            fours += fourKeys.size;
+            if (fours >= 2) return true;
+
+            if (fourKeys.size === 0 && depth < 3) {
+              let foundOpenThree = false;
+              for (let step = -4; step <= 4; step++) {
+                if (step === 0) continue;
+                const nr = r + step * dr, nc = c + step * dc;
+                if (!inBounds(nr, nc) || board[nr][nc] !== EMPTY) continue;
+
+                board[nr][nc] = BLACK;
+                const extSlice = getLineSlice(board, nr, nc, dr, dc);
+                const rIdx = 5 - step;
+                let makesOpenFourWithR = false;
+                if (rIdx >= 0 && rIdx < extSlice.length) {
+                  const counts = new Map();
+                  for (let k = 0; k < extSlice.length; k++) {
+                    if (extSlice[k] !== EMPTY) continue;
+                    extSlice[k] = BLACK;
+                    let l = k, h = k;
+                    while (l - 1 >= 0 && extSlice[l - 1] === BLACK) l--;
+                    while (h + 1 < extSlice.length && extSlice[h + 1] === BLACK) h++;
+                    if (h - l + 1 === 5 && l <= 5 && 5 <= h && l <= rIdx && rIdx <= h) {
+                      const existing = [];
+                      for (let p = l; p <= h; p++) if (p !== k) existing.push(p);
+                      const key = existing.join(",");
+                      counts.set(key, (counts.get(key) || 0) + 1);
+                    }
+                    extSlice[k] = EMPTY;
+                  }
+                  for (const cnt of counts.values()) {
+                    if (cnt >= 2) { makesOpenFourWithR = true; break; }
+                  }
+                }
+                board[nr][nc] = EMPTY;
+
+                if (makesOpenFourWithR && !isForbiddenInternal(board, nr, nc, depth + 1)) {
+                  foundOpenThree = true;
+                  break;
+                }
+              }
+              if (foundOpenThree) threes++;
+              if (threes >= 2) return true;
+            }
+          }
+          return fours >= 2 || threes >= 2;
+        } finally {
+          board[r][c] = EMPTY;
+        }
+      }
+
+      function computeForbiddenMap() {
+        const map = createEmptyBoolBoard();
+        if (state.rule !== "renju" || state.winner !== 0 || state.turn !== BLACK) {
+          state.forbidden = map;
+          return;
+        }
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            if (state.board[r][c] === EMPTY) map[r][c] = isForbiddenInternal(state.board, r, c, 0);
+          }
+        }
+        state.forbidden = map;
+      }
+
+      let boardMetrics = { size: 500, pad: 24, cell: 32 };
+
+      function resizeCanvas() {
+        const wrap = canvas.parentElement;
+        const cssSize = wrap.clientWidth;
+        if (!cssSize) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvas.width = Math.round(cssSize * dpr);
+        canvas.height = Math.round(cssSize * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const pad = Math.max(18, cssSize * 0.055);
+        const cell = (cssSize - pad * 2) / (BOARD_SIZE - 1);
+        boardMetrics = { size: cssSize, pad, cell };
+        drawBoard();
+      }
+      new ResizeObserver(() => resizeCanvas()).observe(canvas.parentElement);
+
+      function drawBoard() {
+        const { size, pad, cell } = boardMetrics;
+        if (!size) return;
+
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, "#e3b963");
+        bgGrad.addColorStop(0.5, "#d8aa50");
+        bgGrad.addColorStop(1, "#cca045");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.strokeStyle = "rgba(120, 75, 18, 0.06)";
+        ctx.lineWidth = 1;
+        for (let y = 6; y < size; y += 11) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.bezierCurveTo(size * 0.35, y + 3, size * 0.7, y - 3, size, y);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#3a2810";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < BOARD_SIZE; i++) {
+          const pos = pad + i * cell;
+          ctx.beginPath(); ctx.moveTo(pad, pos); ctx.lineTo(pad + (BOARD_SIZE - 1) * cell, pos); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(pos, pad); ctx.lineTo(pos, pad + (BOARD_SIZE - 1) * cell); ctx.stroke();
+        }
+
+        const fontSize = Math.max(9, Math.round(cell * 0.3));
+        ctx.fillStyle = "rgba(58, 40, 16, 0.72)";
+        ctx.font = `600 ${fontSize}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i < BOARD_SIZE; i++) {
+          const pos = pad + i * cell;
+          ctx.fillText(String.fromCharCode(65 + i), pos, pad * 0.45);
+          ctx.fillText(String(BOARD_SIZE - i), pad * 0.44, pos);
+        }
+
+        const stars = [3, 7, 11];
+        ctx.fillStyle = "#2b1c09";
+        for (const sr of stars) {
+          for (const sc of stars) {
+            ctx.beginPath();
+            ctx.arc(pad + sc * cell, pad + sr * cell, Math.max(2.6, cell * 0.1), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        if (state.rule === "renju" && state.winner === 0 && state.turn === BLACK) {
+          const xSize = cell * 0.2;
+          ctx.strokeStyle = "rgba(220, 38, 38, 0.75)";
+          ctx.lineWidth = Math.max(1.6, cell * 0.065);
+          for (let r = 0; r < BOARD_SIZE; r++) {
+            for (let c = 0; c < BOARD_SIZE; c++) {
+              if (state.forbidden[r][c]) {
+                const cx = pad + c * cell, cy = pad + r * cell;
+                ctx.beginPath();
+                ctx.moveTo(cx - xSize, cy - xSize); ctx.lineTo(cx + xSize, cy + xSize);
+                ctx.moveTo(cx + xSize, cy - xSize); ctx.lineTo(cx - xSize, cy + xSize);
+                ctx.stroke();
+              }
+            }
+          }
+        }
+
+        const radius = cell * 0.44;
+        for (let r = 0; r < BOARD_SIZE; r++) {
+          for (let c = 0; c < BOARD_SIZE; c++) {
+            if (state.board[r][c] !== EMPTY) {
+              drawStone(pad + c * cell, pad + r * cell, radius, state.board[r][c], 1);
+            }
+          }
+        }
+
+        if (state.winLine.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = Math.max(3, cell * 0.12);
+          ctx.lineCap = "round";
+          const first = state.winLine[0], last = state.winLine[state.winLine.length - 1];
+          ctx.beginPath();
+          ctx.moveTo(pad + first[1] * cell, pad + first[0] * cell);
+          ctx.lineTo(pad + last[1] * cell, pad + last[0] * cell);
+          ctx.stroke();
+          ctx.restore();
+        } else if (state.moves.length > 0) {
+          const lastMove = state.moves[state.moves.length - 1];
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(pad + lastMove.c * cell, pad + lastMove.r * cell, Math.max(3, cell * 0.12), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const preview = state.pendingTap || state.hover;
+        if (preview && canLocalPlayerAct() && state.board[preview.r][preview.c] === EMPTY && !state.forbidden[preview.r][preview.c]) {
+          const px = pad + preview.c * cell, py = pad + preview.r * cell;
+          drawStone(px, py, radius, state.turn, state.pendingTap ? 0.72 : 0.42);
+          if (state.pendingTap) {
+            ctx.strokeStyle = "#f59e0b";
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(px, py, radius + 2.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawStone(x, y, r, color, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
+        ctx.shadowBlur = r * 0.35;
+        ctx.shadowOffsetX = r * 0.12;
+        ctx.shadowOffsetY = r * 0.18;
+
+        const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+        if (color === BLACK) {
+          grad.addColorStop(0, "#5c5c5c");
+          grad.addColorStop(0.35, "#232323");
+          grad.addColorStop(1, "#070707");
+        } else {
+          grad.addColorStop(0, "#ffffff");
+          grad.addColorStop(0.65, "#ebedf0");
+          grad.addColorStop(1, "#c5cad3");
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function eventToCell(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left, y = clientY - rect.top;
+        const { pad, cell } = boardMetrics;
+        const c = Math.round((x - pad) / cell);
+        const r = Math.round((y - pad) / cell);
+        if (!inBounds(r, c)) return null;
+        if (Math.hypot(x - (pad + c * cell), y - (pad + r * cell)) > cell * 0.54) return null;
+        return { r, c };
+      }
+
+      canvas.addEventListener("mousemove", (e) => {
+        if (state.pendingTap) return;
+        const pos = eventToCell(e.clientX, e.clientY);
+        if (JSON.stringify(pos) !== JSON.stringify(state.hover)) {
+          state.hover = pos;
+          drawBoard();
+        }
+      });
+      canvas.addEventListener("mouseleave", () => {
+        if (state.hover) { state.hover = null; drawBoard(); }
+      });
+      canvas.addEventListener("click", (e) => {
+        if (!canLocalPlayerAct()) return;
+        const pos = eventToCell(e.clientX, e.clientY);
+        if (!pos || state.board[pos.r][pos.c] !== EMPTY) return;
+        if (state.forbidden[pos.r][pos.c]) {
+          showToast("금수 자리에는 둘 수 없습니다 (렌주룰)");
+          return;
+        }
+        if (confirmTapToggle.checked) {
+          if (state.pendingTap && state.pendingTap.r === pos.r && state.pendingTap.c === pos.c) {
+            state.pendingTap = null;
+            attemptPlaceStone(pos.r, pos.c);
+          } else {
+            state.pendingTap = pos;
+            drawBoard();
+            showToast("한 번 더 탭하면 착수합니다");
+          }
+        } else {
+          attemptPlaceStone(pos.r, pos.c);
+        }
+      });
+
+      function canLocalPlayerAct() {
+        if (state.winner !== 0) return false;
+        if (state.mode === "local") return true;
+        if (state.mode === "online") return state.connected && state.turn === state.myColor;
+        return false;
+      }
+
+      function attemptPlaceStone(r, c) {
+        if (!canLocalPlayerAct()) return;
+        if (state.board[r][c] !== EMPTY) return;
+        if (state.rule === "renju" && state.turn === BLACK && state.forbidden[r][c]) return;
+
+        const color = state.turn;
+        applyMove(r, c, color);
+
+        if (state.mode === "online") {
+          publishToPeer({ type: "move", r, c, color, moveIndex: state.moves.length });
+        }
+      }
+
+      function applyMove(r, c, color) {
+        state.board[r][c] = color;
+        state.moves.push({ r, c, color });
+        state.pendingTap = null;
+        state.hover = null;
+        playStoneSound();
+
+        const allowOverline = state.rule === "free" || color === WHITE;
+        const winLine = getWinningLine(state.board, r, c, color, allowOverline);
+
+        if (winLine) {
+          state.winner = color;
+          state.winLine = winLine;
+          playWinSound();
+        } else if (state.moves.length >= BOARD_SIZE * BOARD_SIZE) {
+          state.winner = "draw";
+        } else {
+          state.turn = color === BLACK ? WHITE : BLACK;
+        }
+
+        computeForbiddenMap();
+        updateUI();
+        drawBoard();
+      }
+
+      function resetRound(swapColors = false) {
+        if (swapColors) state.hostColor = state.hostColor === BLACK ? WHITE : BLACK;
+        if (state.mode === "online") {
+          state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
+        }
+        state.board = createEmptyBoard();
+        state.moves = [];
+        state.turn = BLACK;
+        state.winner = 0;
+        state.winLine = [];
+        state.pendingTap = null;
+        state.hover = null;
+        state.rematchSent = false;
+        state.rematchReceived = false;
+        computeForbiddenMap();
+        updateUI();
+        drawBoard();
+      }
+
+      function updateUI() {
+        ruleBadge.textContent = state.rule === "renju" ? "렌주룰" : "일반룰";
+        moveCountEl.textContent = `${state.moves.length}수`;
+
+        let blackName = "흑돌", whiteName = "백돌";
+        let blackTag = false, whiteTag = false;
+
+        if (state.mode === "local") {
+          blackName = "플레이어 1";
+          whiteName = "플레이어 2";
+        } else if (state.mode === "online") {
+          const myLabel = state.myNick || "나";
+          const oppLabel = state.oppNick || (state.connected ? "상대방" : "대기 중...");
+          if (state.myColor === BLACK) {
+            blackName = myLabel; blackTag = true;
+            whiteName = oppLabel;
+          } else {
+            blackName = oppLabel;
+            whiteName = myLabel; whiteTag = true;
+          }
+        }
+
+        nameBlack.textContent = blackName;
+        if (blackTag) {
+          const tag = document.createElement("span");
+          tag.className = "me-tag"; tag.textContent = "나";
+          nameBlack.appendChild(tag);
+        }
+        nameWhite.textContent = whiteName;
+        if (whiteTag) {
+          const tag = document.createElement("span");
+          tag.className = "me-tag"; tag.textContent = "나";
+          nameWhite.appendChild(tag);
+        }
+
+        subBlack.textContent = "선공" + (state.turn === BLACK && !state.winner ? " · 차례" : "");
+        subWhite.textContent = "후공" + (state.turn === WHITE && !state.winner ? " · 차례" : "");
+        cardBlack.classList.toggle("active-turn", state.winner === 0 && state.turn === BLACK);
+        cardWhite.classList.toggle("active-turn", state.winner === 0 && state.turn === WHITE);
+
+        if (state.winner !== 0) {
+          resultBanner.classList.add("show");
+          if (state.winner === "draw") {
+            resultText.textContent = "무승부입니다!";
+            turnHint.textContent = "무승부로 대국이 종료되었습니다.";
+          } else {
+            const winColorName = state.winner === BLACK ? "흑돌" : "백돌";
+            if (state.mode === "online") {
+              const iWon = state.winner === state.myColor;
+              resultText.textContent = iWon ? `🎉 승리! (${winColorName})` : `😢 패배 (${winColorName} 승)`;
+            } else {
+              resultText.textContent = `🎉 ${winColorName} 승리!`;
+            }
+            turnHint.textContent = "대국이 종료되었습니다.";
+          }
+        } else {
+          resultBanner.classList.remove("show");
+          if (state.mode === "online" && !state.connected) {
+            turnHint.textContent = "상대방 입장을 기다리는 중입니다...";
+          } else if (state.mode === "online") {
+            turnHint.textContent = state.turn === state.myColor ? "당신의 차례입니다!" : "상대방이 생각 중입니다...";
+          } else {
+            turnHint.textContent = state.turn === BLACK ? "흑돌 차례입니다." : "백돌 차례입니다.";
+          }
+        }
+
+        const inOnline = state.mode === "online";
+        undoBtn.disabled = state.moves.length === 0 || state.winner !== 0 || (inOnline && !state.connected);
+        resignBtn.disabled = state.winner !== 0 || (inOnline && !state.connected);
+        rematchBtn.disabled = inOnline && !state.connected;
+        chatCard.style.display = state.mode === "local" ? "none" : "flex";
+      }
+
+      function appendChat(sender, text, type = "me") {
+        const div = document.createElement("div");
+        div.className = "chat-msg " + type;
+        if (type === "sys") {
+          div.textContent = text;
+        } else {
+          const s = document.createElement("span");
+          s.className = "sender"; s.textContent = sender;
+          const t = document.createElement("span");
+          t.textContent = text;
+          div.appendChild(s); div.appendChild(t);
+        }
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function sendChat(text) {
+        const clean = text.trim();
+        if (!clean || state.mode !== "online" || !state.connected) return;
+        appendChat(state.myNick || "나", clean, "me");
+        publishToPeer({ type: "chat", text: clean });
+      }
+
+      chatSendBtn.addEventListener("click", () => { sendChat(chatInput.value); chatInput.value = ""; });
+      chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { sendChat(chatInput.value); chatInput.value = ""; } });
+      document.querySelectorAll(".emoji-btn").forEach((b) => b.addEventListener("click", () => sendChat(b.dataset.emoji)));
+
+      undoBtn.addEventListener("click", () => {
+        if (state.moves.length === 0 || state.winner !== 0) return;
+        if (state.mode === "local") { performUndo(); return; }
+        if (state.connected) {
+          publishToPeer({ type: "undo_req" });
+          showToast("상대방에게 무르기를 요청했습니다.");
+        }
+      });
+
+      function performUndo() {
+        const last = state.moves.pop();
+        if (!last) return;
+        state.board[last.r][last.c] = EMPTY;
+        state.turn = last.color;
+        state.pendingTap = null;
+        computeForbiddenMap();
+        updateUI();
+        drawBoard();
+      }
+
+      resignBtn.addEventListener("click", () => {
+        if (state.winner !== 0) return;
+        showModal("기권 확인", "정말로 기권하시겠습니까?", [
+          { label: "취소", className: "btn-secondary" },
+          {
+            label: "기권",
+            className: "btn-danger",
+            onClick: () => {
+              const loserColor = state.mode === "online" ? state.myColor : state.turn;
+              state.winner = loserColor === BLACK ? WHITE : BLACK;
+              updateUI();
+              drawBoard();
+              if (state.mode === "online") publishToPeer({ type: "resign" });
+              appendChat("", "기권으로 대국이 종료되었습니다.", "sys");
+            },
+          },
+        ]);
+      });
+
+      function triggerRematch() {
+        if (state.mode === "local") {
+          resetRound(true);
+          showToast("흑백을 교대해 새 판을 시작합니다!");
+          return;
+        }
+        if (!state.connected) return;
+        if (state.rematchReceived) {
+          publishToPeer({ type: "rematch_accept" });
+          resetRound(true);
+          appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
+        } else if (!state.rematchSent) {
+          state.rematchSent = true;
+          publishToPeer({ type: "rematch_req" });
+          showToast("상대방에게 다시 하기를 요청했습니다.");
+        }
+      }
+      rematchBtn.addEventListener("click", triggerRematch);
+      bannerRematchBtn.addEventListener("click", triggerRematch);
+
+      leaveBtn.addEventListener("click", () => {
+        if (state.mode === "online" && client && client.connected) {
+          publishToPeer({ type: "peer_left" });
+        }
+        cleanupNetwork();
+        history.replaceState(null, "", location.pathname);
+        lobbyScreen.style.display = "flex";
+        gameScreen.style.display = "none";
+        inviteBox.style.display = "none";
+        state.mode = "lobby";
+        setConnStatus("", "대기 중");
+      });
+
+      function getSubTopic() {
+        return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-host" : "to-guest"}`;
+      }
+      function getPubTopic() {
+        return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-guest" : "to-host"}`;
+      }
+
+      function publishToPeer(payloadObj) {
+        if (!client || !client.connected) return;
+        const data = { ...payloadObj, from: state.myId };
+        if (state.oppId && !data.target) data.target = state.oppId;
+        client.publish(getPubTopic(), JSON.stringify(data), { qos: 1 });
+      }
+
+      function cleanupNetwork() {
+        clearTimeout(connectTimeout);
+        clearInterval(helloInterval);
+        state.connected = false;
+        state.oppId = "";
+        if (client) {
+          try { client.end(true); } catch (_) {}
+          client = null;
+        }
+      }
+
+      function enterGameScreen(mode) {
+        state.mode = mode;
+        lobbyScreen.style.display = "none";
+        gameScreen.style.display = "grid";
+        chatMessages.innerHTML = "";
+        resetRound(false);
+        setTimeout(resizeCanvas, 20);
+      }
+
+      function saveNick() {
+        const nick = nickInput.value.trim();
+        state.myNick = nick || (state.role === "guest" ? "플레이어 2" : "플레이어 1");
+        localStorage.setItem("omok_nick", state.myNick);
+      }
+
+      function createOnlineRoom() {
+        cleanupNetwork();
+        saveNick();
+        state.role = "host";
+        state.hostColor = BLACK;
+        state.myColor = BLACK;
+        state.oppNick = "대기 중...";
+        state.myId = "h_" + randomCode(8);
+        const codePart = randomCode(7);
+
+        enterGameScreen("online");
+        inviteBox.style.display = "flex";
+        inviteLocalWarn.classList.toggle("show", isLocalOrigin);
+
+        connectHostToBroker(0, codePart);
+      }
+
+      function connectHostToBroker(brokerIdx, codePart) {
+        if (brokerIdx >= BROKERS.length) {
+          setConnStatus("", "연결 실패");
+          showModal("서버 연결 실패", "중계 서버에 연결할 수 없습니다. 인터넷 연결 또는 방화벽 상태를 확인해 주세요.", [
+            { label: "로비로 이동", className: "btn-secondary", onClick: () => leaveBtn.click() },
+            { label: "다시 시도", className: "btn-primary", onClick: () => createOnlineRoom() },
+          ]);
+          return;
+        }
+
+        state.brokerIdx = brokerIdx;
+        state.roomId = `b${brokerIdx}-${codePart}`;
+        const broker = BROKERS[brokerIdx];
+        setConnStatus("waiting", "방 생성 중...");
+        relayLabel.textContent = broker.name;
+
+        const shareUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomId)}`;
+        inviteUrlInput.value = shareUrl;
+        roomCodeLabel.textContent = `방 코드: ${state.roomId}`;
+
+        let settled = false;
+        client = mqtt.connect(broker.url, {
+          clientId: "omok_" + state.myId + "_" + randomCode(4),
+          clean: true,
+          keepalive: 25,
+          connectTimeout: 5000,
+          reconnectPeriod: 2000,
+          will: {
+            topic: getPubTopic(),
+            payload: JSON.stringify({ type: "peer_left", from: state.myId }),
+            qos: 1,
+            retain: false,
+          },
+        });
+
+        connectTimeout = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            try { client.end(true); } catch (_) {}
+            connectHostToBroker(brokerIdx + 1, codePart);
+          }
+        }, 5000);
+
+        client.on("connect", () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(connectTimeout);
+          client.subscribe(getSubTopic(), { qos: 1 }, (err) => {
+            if (err) {
+              try { client.end(true); } catch (_) {}
+              connectHostToBroker(brokerIdx + 1, codePart);
+              return;
+            }
+            setConnStatus("waiting", "상대방 대기 중");
+            appendChat("", "방이 생성되었습니다. 초대 링크를 친구에게 보내세요.", "sys");
+          });
+        });
+
+        client.on("message", handleMqttMessage);
+
+        client.on("error", () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(connectTimeout);
+            try { client.end(true); } catch (_) {}
+            connectHostToBroker(brokerIdx + 1, codePart);
+          }
+        });
+      }
+
+      function joinOnlineRoom(rawInput) {
+        let targetId = rawInput.trim();
+        if (!targetId) {
+          showToast("방 코드 또는 초대 링크를 입력해 주세요.");
+          return;
+        }
+        try {
+          if (targetId.includes("http") || targetId.includes("?room=")) {
+            const url = new URL(targetId.startsWith("http") ? targetId : location.origin + "/" + targetId);
+            const param = url.searchParams.get("room");
+            if (param) targetId = param;
+          }
+        } catch (_) {}
+
+        let brokerIdx = 0;
+        const match = targetId.match(/^b(\d+)-/);
+        if (match && BROKERS[Number(match[1])]) {
+          brokerIdx = Number(match[1]);
+        } else if (!targetId.includes("-")) {
+          targetId = `b0-${targetId}`;
+        }
+
+        cleanupNetwork();
+        saveNick();
+        state.role = "guest";
+        state.roomId = targetId;
+        state.brokerIdx = brokerIdx;
+        state.myId = "g_" + randomCode(8);
+        state.oppNick = "방장";
+
+        const broker = BROKERS[brokerIdx];
+        relayLabel.textContent = broker.name;
+        setConnStatus("waiting", "방에 접속 중...");
+        enterGameScreen("online");
+        inviteBox.style.display = "none";
+        appendChat("", "방에 연결하는 중입니다...", "sys");
+
+        client = mqtt.connect(broker.url, {
+          clientId: "omok_" + state.myId + "_" + randomCode(4),
+          clean: true,
+          keepalive: 25,
+          connectTimeout: 6000,
+          reconnectPeriod: 2000,
+          will: {
+            topic: getPubTopic(),
+            payload: JSON.stringify({ type: "peer_left", from: state.myId }),
+            qos: 1,
+            retain: false,
+          },
+        });
+
+        client.on("connect", () => {
+          client.subscribe(getSubTopic(), { qos: 1 }, (err) => {
+            if (err) return;
+            const sendHello = () => {
+              if (!state.connected && client && client.connected) {
+                client.publish(getPubTopic(), JSON.stringify({
+                  type: "hello",
+                  from: state.myId,
+                  nickname: state.myNick,
+                }), { qos: 1 });
+              }
+            };
+            sendHello();
+            clearInterval(helloInterval);
+            helloInterval = setInterval(sendHello, 1800);
+          });
+        });
+
+        client.on("message", handleMqttMessage);
+
+        clearTimeout(connectTimeout);
+        connectTimeout = setTimeout(() => {
+          if (!state.connected) {
+            clearInterval(helloInterval);
+            setConnStatus("", "연결 실패");
+            showModal(
+              "연결 시간 초과",
+              "방장을 찾을 수 없습니다. 방장이 브라우저를 닫았거나 방 코드가 잘못되었을 수 있습니다.",
+              [
+                { label: "로비로 이동", className: "btn-secondary", onClick: () => leaveBtn.click() },
+                { label: "다시 시도", className: "btn-primary", onClick: () => joinOnlineRoom(targetId) },
+              ]
+            );
+          }
+        }, 12000);
+      }
+
+      function handleMqttMessage(_topic, payload) {
+        let msg;
+        try {
+          const text = typeof payload === "string" ? payload : new TextDecoder().decode(payload);
+          msg = JSON.parse(text);
+        } catch (_) { return; }
+
+        if (!msg || !msg.type || msg.from === state.myId) return;
+        if (msg.target && msg.target !== state.myId) return;
+
+        switch (msg.type) {
+          case "hello":
+            if (state.role !== "host") return;
+            if (state.connected && state.oppId && state.oppId !== msg.from) {
+              client.publish(getPubTopic(), JSON.stringify({
+                type: "room_full",
+                from: state.myId,
+                target: msg.from,
+              }), { qos: 1 });
+              return;
+            }
+            state.oppId = msg.from;
+            state.oppNick = msg.nickname || "플레이어 2";
+            state.connected = true;
+            setConnStatus("connected", "연결됨");
+            inviteBox.style.display = "none";
+
+            publishToPeer({
+              type: "welcome",
+              target: msg.from,
+              nickname: state.myNick,
+              rule: state.rule,
+              hostColor: state.hostColor,
+              moves: state.moves,
+              winner: state.winner,
+            });
+            appendChat("", `${state.oppNick}님이 입장했습니다! 대국을 시작합니다.`, "sys");
+            showToast(`${state.oppNick}님과 연결되었습니다!`);
+            updateUI();
+            drawBoard();
+            break;
+
+          case "room_full":
+            cleanupNetwork();
+            showModal("방 인원 초과", "이미 2명이 대국 중인 방입니다.", [
+              { label: "확인", className: "btn-primary", onClick: () => leaveBtn.click() },
+            ]);
+            break;
+
+          case "welcome":
+            clearTimeout(connectTimeout);
+            clearInterval(helloInterval);
+            state.oppId = msg.from;
+            state.oppNick = msg.nickname || "방장";
+            state.connected = true;
+            state.rule = msg.rule;
+            state.hostColor = msg.hostColor;
+            state.myColor = state.hostColor === BLACK ? WHITE : BLACK;
+            state.board = createEmptyBoard();
+            state.moves = [];
+            state.turn = BLACK;
+            state.winner = 0;
+            state.winLine = [];
+            for (const m of msg.moves || []) {
+              applyMove(m.r, m.c, m.color);
+            }
+            setConnStatus("connected", "연결됨");
+            computeForbiddenMap();
+            updateUI();
+            drawBoard();
+            appendChat("", `${state.oppNick}님의 방에 입장했습니다!`, "sys");
+            showToast("연결 성공! 대국을 시작합니다.");
+            break;
+
+          case "move":
+            if (
+              state.winner === 0 &&
+              state.board[msg.r][msg.c] === EMPTY &&
+              msg.color === state.turn &&
+              msg.moveIndex === state.moves.length + 1
+            ) {
+              applyMove(msg.r, msg.c, msg.color);
+            }
+            break;
+
+          case "chat":
+            appendChat(state.oppNick || "상대방", msg.text, "opp");
+            break;
+
+          case "undo_req":
+            showModal("무르기 요청", `${state.oppNick}님이 한 수 무르기를 요청했습니다. 수락할까요?`, [
+              { label: "거절", className: "btn-secondary", onClick: () => publishToPeer({ type: "undo_res", accepted: false }) },
+              {
+                label: "수락",
+                className: "btn-primary",
+                onClick: () => {
+                  performUndo();
+                  publishToPeer({ type: "undo_res", accepted: true });
+                  appendChat("", "무르기를 수락했습니다.", "sys");
+                },
+              },
+            ]);
+            break;
+
+          case "undo_res":
+            if (msg.accepted) {
+              performUndo();
+              showToast("무르기가 수락되었습니다.");
+              appendChat("", "무르기가 진행되었습니다.", "sys");
+            } else {
+              showToast("상대방이 무르기를 거절했습니다.");
+            }
+            break;
+
+          case "resign":
+            state.winner = state.myColor;
+            playWinSound();
+            updateUI();
+            drawBoard();
+            appendChat("", `${state.oppNick}님이 기권했습니다.`, "sys");
+            showToast("상대방이 기권하여 승리했습니다!");
+            break;
+
+          case "rematch_req":
+            state.rematchReceived = true;
+            showModal("다시 하기 요청", `${state.oppNick}님이 흑백을 교대해 다시 하기를 요청했습니다.`, [
+              {
+                label: "거절",
+                className: "btn-secondary",
+                onClick: () => { state.rematchReceived = false; publishToPeer({ type: "rematch_decline" }); },
+              },
+              {
+                label: "수락",
+                className: "btn-primary",
+                onClick: () => {
+                  publishToPeer({ type: "rematch_accept" });
+                  resetRound(true);
+                  appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
+                },
+              },
+            ]);
+            break;
+
+          case "rematch_accept":
+            resetRound(true);
+            showToast("상대방이 수락해 새 판을 시작합니다!");
+            appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
+            break;
+
+          case "rematch_decline":
+            state.rematchSent = false;
+            showToast("상대방이 다시 하기를 거절했습니다.");
+            break;
+
+          case "peer_left":
+            if (state.connected && msg.from === state.oppId) {
+              state.connected = false;
+              state.oppId = "";
+              setConnStatus(state.role === "host" ? "waiting" : "", state.role === "host" ? "상대방 나감" : "연결 끊김");
+              updateUI();
+              appendChat("", "상대방이 방을 나갔습니다.", "sys");
+              showToast("상대방이 방을 나갔습니다.");
+            }
+            break;
+        }
+      }
+
+      window.addEventListener("beforeunload", () => {
+        if (state.mode === "online" && client && client.connected) {
+          publishToPeer({ type: "peer_left" });
+        }
+      });
+
+      document.getElementById("create-room-btn").addEventListener("click", createOnlineRoom);
+      document.getElementById("join-room-btn").addEventListener("click", () => joinOnlineRoom(joinCodeInput.value));
+      document.getElementById("local-mode-btn").addEventListener("click", () => {
+        cleanupNetwork();
+        inviteBox.style.display = "none";
+        setConnStatus("", "오프라인 2인");
+        enterGameScreen("local");
+      });
+
+      document.getElementById("copy-link-btn").addEventListener("click", async () => {
+        const url = inviteUrlInput.value;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast("초대 링크가 복사되었습니다!");
+        } catch (_) {
+          inviteUrlInput.select();
+          document.execCommand("copy");
+          showToast("초대 링크가 복사되었습니다!");
+        }
+      });
+
+      const urlParams = new URLSearchParams(location.search);
+      const roomParam = urlParams.get("room");
+      if (roomParam) {
+        joinOnlineRoom(roomParam);
+      }
+    })();
+  </script>
+</body>
+</html>
