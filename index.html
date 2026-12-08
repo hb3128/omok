@@ -651,6 +651,7 @@
       let client = null;
       let connectTimeout = null;
       let helloInterval = null;
+      let rafId = null;
       let soundEnabled = true;
       let audioCtx = null;
 
@@ -674,6 +675,8 @@
         forbidden: createEmptyBoolBoard(),
         hover: null,
         pendingTap: null,
+        anim: null,
+        winAnim: null,
         rematchSent: false,
         rematchReceived: false,
         connected: false,
@@ -947,7 +950,41 @@
         state.forbidden = map;
       }
 
+      // ============================
+      // Animation Loop & Canvas
+      // ============================
       let boardMetrics = { size: 500, pad: 24, cell: 32 };
+
+      function stopAnimLoop() {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        state.anim = null;
+        state.winAnim = null;
+      }
+
+      function startAnimLoop() {
+        if (rafId) return;
+        const step = (now) => {
+          let active = false;
+          if (state.anim) {
+            if (now - state.anim.start < state.anim.duration) active = true;
+            else state.anim = null;
+          }
+          if (state.winAnim) {
+            if (now - state.winAnim.start < state.winAnim.duration) active = true;
+            else state.winAnim = null;
+          }
+          drawBoard(now);
+          if (active) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            rafId = null;
+          }
+        };
+        rafId = requestAnimationFrame(step);
+      }
 
       function resizeCanvas() {
         const wrap = canvas.parentElement;
@@ -964,7 +1001,7 @@
       }
       new ResizeObserver(() => resizeCanvas()).observe(canvas.parentElement);
 
-      function drawBoard() {
+      function drawBoard(now = performance.now()) {
         const { size, pad, cell } = boardMetrics;
         if (!size) return;
 
@@ -1031,37 +1068,77 @@
         }
 
         const radius = cell * 0.44;
+        const animTarget = state.anim;
+
+        // Static stones
         for (let r = 0; r < BOARD_SIZE; r++) {
           for (let c = 0; c < BOARD_SIZE; c++) {
-            if (state.board[r][c] !== EMPTY) {
-              drawStone(pad + c * cell, pad + r * cell, radius, state.board[r][c], 1);
-            }
+            if (state.board[r][c] === EMPTY) continue;
+            if (animTarget && animTarget.r === r && animTarget.c === c) continue;
+            drawStone(pad + c * cell, pad + r * cell, radius, state.board[r][c], 1, 1);
           }
         }
 
+        // Animated placing stone + ripple ring
+        if (animTarget && state.board[animTarget.r][animTarget.c] !== EMPTY) {
+          const t = Math.min(1, Math.max(0, (now - animTarget.start) / animTarget.duration));
+          const easeOut = 1 - Math.pow(1 - t, 3);
+          const scale = 1.32 - 0.32 * easeOut;
+          const dropOffset = -(1 - easeOut) * cell * 0.24;
+          const alpha = 0.5 + 0.5 * easeOut;
+          const shadowScale = 1 + (1 - easeOut) * 1.5;
+
+          const cx = pad + animTarget.c * cell;
+          const cy = pad + animTarget.r * cell;
+
+          // Expanding ripple ring on board surface
+          const rippleR = radius * (0.9 + t * 1.15);
+          const rippleAlpha = (1 - t) * 0.7;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 248, 225, ${rippleAlpha.toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.4, cell * 0.065 * (1 - t * 0.5));
+          ctx.beginPath();
+          ctx.arc(cx, cy, rippleR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          drawStone(cx, cy + dropOffset, radius * scale, animTarget.color, alpha, shadowScale);
+        }
+
+        // Win highlight line (smoothly drawn)
         if (state.winLine.length > 0) {
+          let prog = 1;
+          if (state.winAnim) {
+            prog = Math.min(1, Math.max(0, (now - state.winAnim.start) / state.winAnim.duration));
+            prog = 1 - Math.pow(1 - prog, 2);
+          }
           ctx.save();
           ctx.strokeStyle = "#ef4444";
           ctx.lineWidth = Math.max(3, cell * 0.12);
           ctx.lineCap = "round";
           const first = state.winLine[0], last = state.winLine[state.winLine.length - 1];
+          const x1 = pad + first[1] * cell, y1 = pad + first[0] * cell;
+          const x2 = pad + last[1] * cell, y2 = pad + last[0] * cell;
           ctx.beginPath();
-          ctx.moveTo(pad + first[1] * cell, pad + first[0] * cell);
-          ctx.lineTo(pad + last[1] * cell, pad + last[0] * cell);
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x1 + (x2 - x1) * prog, y1 + (y2 - y1) * prog);
           ctx.stroke();
           ctx.restore();
         } else if (state.moves.length > 0) {
           const lastMove = state.moves[state.moves.length - 1];
-          ctx.fillStyle = "#ef4444";
-          ctx.beginPath();
-          ctx.arc(pad + lastMove.c * cell, pad + lastMove.r * cell, Math.max(3, cell * 0.12), 0, Math.PI * 2);
-          ctx.fill();
+          const isAnimatingLast = animTarget && animTarget.r === lastMove.r && animTarget.c === lastMove.c;
+          if (!isAnimatingLast || (now - animTarget.start) / animTarget.duration > 0.75) {
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.arc(pad + lastMove.c * cell, pad + lastMove.r * cell, Math.max(3, cell * 0.12), 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         const preview = state.pendingTap || state.hover;
         if (preview && canLocalPlayerAct() && state.board[preview.r][preview.c] === EMPTY && !state.forbidden[preview.r][preview.c]) {
           const px = pad + preview.c * cell, py = pad + preview.r * cell;
-          drawStone(px, py, radius, state.turn, state.pendingTap ? 0.72 : 0.42);
+          drawStone(px, py, radius, state.turn, state.pendingTap ? 0.72 : 0.42, 1);
           if (state.pendingTap) {
             ctx.strokeStyle = "#f59e0b";
             ctx.lineWidth = 2.2;
@@ -1072,13 +1149,13 @@
         }
       }
 
-      function drawStone(x, y, r, color, alpha = 1) {
+      function drawStone(x, y, r, color, alpha = 1, shadowScale = 1) {
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
-        ctx.shadowBlur = r * 0.35;
-        ctx.shadowOffsetX = r * 0.12;
-        ctx.shadowOffsetY = r * 0.18;
+        ctx.shadowBlur = r * 0.35 * shadowScale;
+        ctx.shadowOffsetX = r * 0.12 * shadowScale;
+        ctx.shadowOffsetY = r * 0.18 * shadowScale;
 
         const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
         if (color === BLACK) {
@@ -1161,12 +1238,12 @@
         }
       }
 
-      function applyMove(r, c, color) {
+      function applyMove(r, c, color, silent = false) {
         state.board[r][c] = color;
         state.moves.push({ r, c, color });
         state.pendingTap = null;
         state.hover = null;
-        playStoneSound();
+        if (!silent) playStoneSound();
 
         const allowOverline = state.rule === "free" || color === WHITE;
         const winLine = getWinningLine(state.board, r, c, color, allowOverline);
@@ -1174,19 +1251,26 @@
         if (winLine) {
           state.winner = color;
           state.winLine = winLine;
-          playWinSound();
+          if (!silent) {
+            playWinSound();
+            state.winAnim = { start: performance.now(), duration: 320 };
+          }
         } else if (state.moves.length >= BOARD_SIZE * BOARD_SIZE) {
           state.winner = "draw";
         } else {
           state.turn = color === BLACK ? WHITE : BLACK;
         }
 
-        computeForbiddenMap();
-        updateUI();
-        drawBoard();
+        if (!silent) {
+          state.anim = { r, c, color, start: performance.now(), duration: 220 };
+          computeForbiddenMap();
+          updateUI();
+          startAnimLoop();
+        }
       }
 
       function resetRound(swapColors = false) {
+        stopAnimLoop();
         if (swapColors) state.hostColor = state.hostColor === BLACK ? WHITE : BLACK;
         if (state.mode === "online") {
           state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
@@ -1315,6 +1399,7 @@
       });
 
       function performUndo() {
+        stopAnimLoop();
         const last = state.moves.pop();
         if (!last) return;
         state.board[last.r][last.c] = EMPTY;
@@ -1365,6 +1450,7 @@
       bannerRematchBtn.addEventListener("click", triggerRematch);
 
       leaveBtn.addEventListener("click", () => {
+        stopAnimLoop();
         if (state.mode === "online" && client && client.connected) {
           publishToPeer({ type: "peer_left" });
         }
@@ -1644,6 +1730,7 @@
           case "welcome":
             clearTimeout(connectTimeout);
             clearInterval(helloInterval);
+            stopAnimLoop();
             state.oppId = msg.from;
             state.oppNick = msg.nickname || "방장";
             state.connected = true;
@@ -1656,7 +1743,7 @@
             state.winner = 0;
             state.winLine = [];
             for (const m of msg.moves || []) {
-              applyMove(m.r, m.c, m.color);
+              applyMove(m.r, m.c, m.color, true);
             }
             setConnStatus("connected", "연결됨");
             computeForbiddenMap();
