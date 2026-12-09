@@ -3,12 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>오목 온라인 — 멀티 로비 실시간 대전</title>
+  <title>오목왕</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"></script>
   <script src="firebase-config.js"></script>
   <script src="game-version.js"></script>
   <style>
+    @font-face {
+      font-family: "NeoDunggeunmo Pro";
+      src: url("https://cdn.jsdelivr.net/gh/neodgm/neodgm-pro-webfont@1751c2981808869750c7df391c1d2b486e978f12/neodgm_pro/neodgm_pro.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      unicode-range: U+BAA9, U+C624, U+C655;
+    }
     :root {
       --bg: #110c09; --panel: #19120e; --panel-light: #241a14;
       --border: rgba(245, 195, 130, 0.14); --text: #fef3c7;
@@ -27,6 +35,7 @@
       width: 100%; max-width: 1040px; padding: 14px 18px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
+    body:has(main.home-layout) > header { max-width: 1152px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.12rem; letter-spacing: -0.02em; color: var(--text); }
     .brand-copy { display: grid; gap: 2px; }
     .game-version { color: var(--muted); font-size: 0.7rem; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
@@ -78,35 +87,46 @@
     #nick-field[hidden] { display: none; }
 
     main { width: 100%; max-width: 1040px; padding: 0 16px 32px; flex: 1; display: flex; flex-direction: column; align-items: center; }
+    main.home-layout { max-width: 1152px; }
     main.game-layout { max-width: 1280px; }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 240, 220, 0.06);
     }
 
-    /* 1단계: 닉네임 설정 화면 */
+    /* 1단계: 게임 홈 */
     #nick-screen {
-      width: 100%; max-width: 440px; margin-top: 18px; display: flex; flex-direction: column;
-      border-radius: 24px; overflow: hidden; background: #17110d; border: 1px solid rgba(245, 195, 130, 0.15);
+      width: 100%; max-width: 1120px; margin-top: clamp(16px, 5vh, 56px);
+      display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); min-height: 516px;
+      border-radius: 24px; overflow: hidden; background: var(--panel); border: 1px solid var(--border);
       box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 220, 0.08);
     }
-    .hero-stage { position: relative; height: 205px; width: 100%; overflow: hidden; }
-    .hero-stage canvas { width: 100%; height: 100%; display: block; }
-    .cafe-hero-overlay {
-      position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px 24px 12px;
-      background: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.22), transparent 55%),
-                  linear-gradient(180deg, rgba(23, 17, 13, 0.12) 0%, rgba(23, 17, 13, 0.56) 58%, #17110d 100%);
+    .hero-stage { position: relative; min-width: 0; overflow: hidden; background: #744c24; }
+    .hero-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .hero-stage::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 72px 12px rgba(14, 9, 6, 0.32), inset -1px 0 var(--border);
     }
-    .cafe-pill {
-      display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; padding: 5px 11px; border-radius: 999px;
-      background: rgba(23, 17, 13, 0.68); backdrop-filter: blur(10px); border: 1px solid rgba(251, 191, 36, 0.28);
-      color: #fcd34d; font-size: 0.74rem; font-weight: 600; margin-bottom: 9px;
+    .home-entry {
+      min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+      gap: clamp(24px, 3.6vw, 44px); padding: clamp(32px, 5.2vw, 68px);
+      background: radial-gradient(ellipse at 0% 10%, rgba(245, 158, 11, 0.085), transparent 64%);
     }
-    .lobby-title { margin: 0; font-size: 1.52rem; font-weight: 800; letter-spacing: -0.03em; color: #fffbeb; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65); }
-    .lobby-sub { margin: 4px 0 0; font-size: 0.85rem; color: #d6c5b3; line-height: 1.45; }
-    .cafe-body { padding: 14px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
-    @media (max-width: 460px) {
-      .hero-stage { height: 185px; } .cafe-hero-overlay { padding: 16px 18px 10px; } .cafe-body { padding: 12px 18px 20px; }
+    .home-title {
+      margin: 0; font-family: "NeoDunggeunmo Pro", "Pretendard", sans-serif;
+      font-size: clamp(3.25rem, 7vw, 6rem); font-weight: 400; line-height: 1.12;
+      letter-spacing: -0.02em; color: #fcd34d;
+      text-shadow: 0 3px #9c5918, 0 6px #502d13, 0 9px 19px rgba(245, 158, 11, 0.22);
+    }
+    .home-category { margin: 9px 0 0; color: var(--text-body); font-size: clamp(0.95rem, 1.7vw, 1.18rem); font-weight: 600; }
+    .home-controls { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
+    .home-controls .btn-primary { width: 100%; min-height: 48px; }
+    .home-instruction { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+    @media (max-width: 760px) {
+      #nick-screen { grid-template-columns: minmax(0, 1fr); min-height: 0; margin-top: 12px; }
+      .hero-stage { height: clamp(192px, 57vw, 328px); }
+      .home-entry { gap: 22px; padding: clamp(22px, 6vw, 38px); }
+      .home-controls { max-width: none; }
     }
 
     .field { display: flex; flex-direction: column; gap: 6px; }
@@ -512,7 +532,7 @@
     <div class="brand">
       <div class="brand-dot"></div>
       <div class="brand-copy">
-        <span>오목 온라인</span>
+        <span>오목왕</span>
         <span id="game-version" class="game-version">버전 확인 불가</span>
       </div>
     </div>
@@ -523,34 +543,30 @@
   </header>
 
   <main id="game-layout-root">
-    <!-- 1단계: 닉네임 설정 화면 -->
-    <section id="nick-screen">
-      <div class="hero-stage">
+    <!-- 1단계: 게임 홈 -->
+    <section id="nick-screen" aria-labelledby="home-title">
+      <div class="hero-stage" aria-hidden="true">
         <canvas id="hero-board"></canvas>
-        <div class="cafe-hero-overlay">
-          <div class="cafe-pill">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-              <line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
-            </svg>
-            <span>실시간 멀티 로비</span>
-          </div>
-          <h1 class="lobby-title">커피걸고 오목 한 판!</h1>
-          <p class="lobby-sub" id="nick-screen-sub">먼저 사용할 닉네임을 입력해 주세요</p>
-        </div>
       </div>
 
-      <div class="cafe-body">
-        <div id="nick-local-warn" class="local-warn">
-          ⚠️ 현재 로컬 환경에서 실행 중이며 <code>GITHUB_URL</code>이 미설정 상태입니다.
+      <div class="home-entry">
+        <div>
+          <h1 id="home-title" class="home-title">오목왕</h1>
+          <p class="home-category">온라인 오목 대전</p>
         </div>
-        <button id="google-login-btn" type="button" class="btn-primary" hidden>Google로 로그인</button>
-        <p id="account-status" role="status" hidden></p>
-        <div id="nick-field" class="field">
-          <label for="nick-input">내 닉네임</label>
-          <input id="nick-input" type="text" maxlength="14" placeholder="닉네임 입력 (예: 바둑왕)" />
+        <div class="home-controls">
+          <div id="nick-local-warn" class="local-warn">
+            ⚠️ 현재 로컬 환경에서 실행 중이며 <code>GITHUB_URL</code>이 미설정 상태입니다.
+          </div>
+          <button id="google-login-btn" type="button" class="btn-primary" hidden>Google로 로그인</button>
+          <p id="account-status" role="status" hidden></p>
+          <p id="nick-screen-sub" class="home-instruction" hidden>닉네임을 정하면 초대방에 입장합니다.</p>
+          <div id="nick-field" class="field">
+            <label for="nick-input">내 닉네임</label>
+            <input id="nick-input" type="text" maxlength="14" placeholder="사용할 닉네임 입력" />
+          </div>
+          <button id="nick-confirm-btn" class="btn-primary">로비 입장</button>
         </div>
-        <button id="nick-confirm-btn" class="btn-primary">☕ 다음 · 로비로 입장하기</button>
       </div>
     </section>
 
@@ -888,7 +904,8 @@
 
       const nickScreen = $("nick-screen"), lobbyScreen = $("lobby-screen"), gameScreen = $("game-screen"), inviteBox = $("invite-box");
       const layoutRoot = $("game-layout-root");
-      const nickScreenSub = $("nick-screen-sub"), nickLocalWarn = $("nick-local-warn"), nickInput = $("nick-input"), nickConfirmBtn = $("nick-confirm-btn");
+      const nickScreenSub = $("nick-screen-sub"), nickLocalWarn = $("nick-local-warn"), nickField = $("nick-field");
+      const nickInput = $("nick-input"), nickConfirmBtn = $("nick-confirm-btn");
       const lobbyMyNick = $("lobby-my-nick"), lobbyEditNickBtn = $("lobby-edit-nick-btn"), roomTitleInput = $("room-title-input");
       const googleLoginBtn = $("google-login-btn"), accountStatus = $("account-status"), accountLogoutBtn = $("account-logout-btn");
       const recordsPanel = $("match-records"), recordsRefresh = $("match-record-refresh"), recordsStatus = $("match-record-status");
@@ -997,8 +1014,8 @@
       if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) confirmTapToggle.checked = true;
       if (state.myNick) nickInput.value = state.myNick;
       if (pendingRoomFromUrl) {
-        nickScreenSub.textContent = "초대받은 방에 들어가기 전에 닉네임을 먼저 정해 주세요!";
-        nickConfirmBtn.textContent = "🚪 닉네임 확정 · 초대방 입장하기";
+        nickScreenSub.hidden = false;
+        nickConfirmBtn.textContent = "초대방 입장";
       }
 
       // =========================================
@@ -1006,8 +1023,9 @@
       // =========================================
       function showScreen(target) {
         state.screen = target;
+        layoutRoot.classList.toggle("home-layout", target === "nick");
         layoutRoot.classList.toggle("game-layout", target === "game");
-        nickScreen.style.display = target === "nick" ? "flex" : "none";
+        nickScreen.style.display = target === "nick" ? "grid" : "none";
         lobbyScreen.style.display = target === "lobby" ? "flex" : "none";
         gameScreen.style.display = target === "game" ? "grid" : "none";
         if (target !== "game") inviteBox.style.display = "none";
@@ -1016,7 +1034,9 @@
           stopLobbyDirectory();
           setConnStatus("", "닉네임 설정");
           startHeroAnim();
-          setTimeout(() => { nickInput.focus(); nickInput.select(); }, 50);
+          setTimeout(() => {
+            if (state.screen === "nick" && !nickField.hidden) { nickInput.focus(); nickInput.select(); }
+          }, 50);
         } else if (target === "lobby") {
           stopHeroAnim();
           lobbyMyNick.textContent = state.myNick;
@@ -1060,9 +1080,9 @@
       }
 
       async function initializeAccounts() {
-        $("nick-field").hidden = true;
+        nickField.hidden = true;
         nickConfirmBtn.hidden = true;
-        nickScreenSub.textContent = "Google 계정으로 로그인해 주세요";
+        nickScreenSub.hidden = true;
         accountStatus.hidden = false;
         accountStatus.textContent = "로그인 준비 중…";
         try {
@@ -1075,7 +1095,7 @@
             const signedIn = Boolean(user);
             state.myNick = signedIn ? localStorage.getItem(nicknameKey()) || "" : "";
             nickInput.value = state.myNick;
-            $("nick-field").hidden = !signedIn;
+            nickField.hidden = !signedIn;
             nickConfirmBtn.hidden = !signedIn;
             googleLoginBtn.hidden = signedIn;
             accountLogoutBtn.hidden = !signedIn;
@@ -1086,7 +1106,7 @@
             recordsStatus.textContent = "";
             recentMatchList.replaceChildren();
             accountStatus.hidden = true;
-            nickScreenSub.textContent = signedIn ? "사용할 닉네임을 입력해 주세요" : "Google 계정으로 로그인해 주세요";
+            nickScreenSub.hidden = !signedIn || !pendingRoomFromUrl;
             showScreen("nick");
           });
         } catch (error) {
@@ -2058,7 +2078,7 @@
       vLeaveBtn.addEventListener("click", () => { hideVictoryModal(); leaveBtn.click(); });
 
       // =========================================
-      // 로비 라이브 데모 오목판 (닉네임 창 상단)
+      // 게임 홈의 라이브 데모 오목판
       // =========================================
       const heroDemoMoves = [[3,4,1],[2,3,2],[2,4,1],[4,4,2],[3,5,1],[3,3,2],[4,6,1],[2,5,2],[1,4,1],[5,7,2],[2,6,1],[1,5,2]];
       let heroStep = 0, heroLastTime = performance.now(), heroAnim = null;
@@ -2089,7 +2109,7 @@
 
           heroCtx.save();
           heroCtx.translate(w * 0.52, h * 0.45); heroCtx.rotate(-0.1); heroCtx.translate(-w * 0.52, -h * 0.45);
-          const cell = Math.max(36, w / 9.2), startX = (w - cell * 8) / 2, startY = (h - cell * 5) / 2 - 12;
+          const cell = Math.min(w / 8.9, h / 6.25), startX = w * 0.5 - cell * 4.8, startY = h * 0.5 - cell * 3.1;
           heroCtx.strokeStyle = "rgba(35, 18, 5, 0.42)"; heroCtx.lineWidth = 1.1;
           for (let r = -1; r <= 7; r++) { heroCtx.beginPath(); heroCtx.moveTo(startX - cell * 2, startY + r * cell); heroCtx.lineTo(startX + cell * 10, startY + r * cell); heroCtx.stroke(); }
           for (let c = -2; c <= 10; c++) { heroCtx.beginPath(); heroCtx.moveTo(startX + c * cell, startY - cell * 2); heroCtx.lineTo(startX + c * cell, startY + cell * 8); heroCtx.stroke(); }
