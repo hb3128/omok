@@ -8,751 +8,293 @@
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.15.2/dist/mqtt.min.js"></script>
   <style>
     :root {
-      --bg: #110c09;
-      --panel: #19120e;
-      --panel-light: #241a14;
-      --border: rgba(245, 195, 130, 0.14);
-      --text: #fef3c7;
-      --text-body: #f5ede4;
-      --muted: #b09b86;
-      --accent: #f59e0b;
-      --accent-hover: #d97706;
-      --green: #10b981;
-      --red: #ef4444;
+      --bg: #110c09; --panel: #19120e; --panel-light: #241a14;
+      --border: rgba(245, 195, 130, 0.14); --text: #fef3c7;
+      --text-body: #f5ede4; --muted: #b09b86; --accent: #f59e0b;
+      --accent-hover: #d97706; --green: #10b981; --red: #ef4444;
     }
-
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
     body {
-      margin: 0;
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
       font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      background:
-        radial-gradient(circle at 50% 0%, rgba(180, 105, 35, 0.16) 0%, transparent 55%),
-        radial-gradient(circle at 50% 100%, #1d130d 0%, var(--bg) 70%);
-      background-color: var(--bg);
-      color: var(--text-body);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      background: radial-gradient(circle at 50% 0%, rgba(180, 105, 35, 0.16) 0%, transparent 55%),
+                  radial-gradient(circle at 50% 100%, #1d130d 0%, var(--bg) 70%);
+      background-color: var(--bg); color: var(--text-body);
     }
-
     header {
-      width: 100%;
-      max-width: 1020px;
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      width: 100%; max-width: 1020px; padding: 14px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.12rem;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.12rem; letter-spacing: -0.02em; color: var(--text); }
     .brand-dot {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
+      width: 22px; height: 22px; border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #6b6b6b, #0c0c0c);
-      border: 1px solid rgba(255, 225, 180, 0.22);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 225, 180, 0.22); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
     }
-
     .header-right { display: flex; align-items: center; gap: 8px; }
-
     .badge {
-      font-size: 0.78rem;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(255, 248, 235, 0.045);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      backdrop-filter: blur(8px);
+      font-size: 0.78rem; padding: 5px 11px; border-radius: 999px;
+      background: rgba(255, 248, 235, 0.045); border: 1px solid var(--border);
+      color: var(--muted); display: inline-flex; align-items: center; gap: 6px; backdrop-filter: blur(8px);
     }
     .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .badge.connected .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
     .badge.connected { color: #d1fae5; border-color: rgba(16, 185, 129, 0.4); }
     .badge.waiting .dot { background: var(--accent); animation: pulse 1.3s infinite; }
     .badge.waiting { color: #fde68a; border-color: rgba(245, 158, 11, 0.4); }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
 
     button {
-      font-family: inherit;
-      cursor: pointer;
-      border: none;
-      border-radius: 12px;
-      font-weight: 600;
+      font-family: inherit; cursor: pointer; border: none; border-radius: 12px; font-weight: 600;
       transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
     }
     button:active:not(:disabled) { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-icon {
-      background: rgba(255, 248, 235, 0.05);
-      color: var(--text-body);
-      border: 1px solid var(--border);
-      padding: 6px 11px;
-      font-size: 0.84rem;
-      border-radius: 10px;
-    }
+    .btn-icon { background: rgba(255, 248, 235, 0.05); color: var(--text-body); border: 1px solid var(--border); padding: 6px 11px; font-size: 0.84rem; border-radius: 10px; }
     .btn-icon:hover:not(:disabled) { background: rgba(255, 248, 235, 0.1); }
-
     .btn-primary {
-      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-      color: #1c1008;
-      padding: 12px 18px;
-      font-size: 0.96rem;
-      font-weight: 800;
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); color: #1c1008; padding: 12px 18px; font-size: 0.96rem; font-weight: 800;
       box-shadow: 0 8px 20px rgba(217, 119, 6, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
     }
-    .btn-primary:hover:not(:disabled) {
-      filter: brightness(1.05);
-      box-shadow: 0 10px 24px rgba(217, 119, 6, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-    }
-
-    .btn-secondary {
-      background: rgba(255, 248, 235, 0.045);
-      color: var(--text-body);
-      border: 1px solid var(--border);
-      padding: 11px 16px;
-      font-size: 0.9rem;
-    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.05); box-shadow: 0 10px 24px rgba(217, 119, 6, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+    .btn-secondary { background: rgba(255, 248, 235, 0.045); color: var(--text-body); border: 1px solid var(--border); padding: 11px 16px; font-size: 0.9rem; }
     .btn-secondary:hover:not(:disabled) { background: rgba(255, 248, 235, 0.09); }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.32);
-      padding: 10px 14px;
-      font-size: 0.88rem;
-    }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.32); padding: 10px 14px; font-size: 0.88rem; }
     .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.24); }
 
-    main {
-      width: 100%;
-      max-width: 1020px;
-      padding: 0 16px 32px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
+    main { width: 100%; max-width: 1020px; padding: 0 16px 32px; flex: 1; display: flex; flex-direction: column; align-items: center; }
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 240, 220, 0.06);
     }
 
-    /* =========================================
-       1안 로비 스타일 (Boutique Boardgame Cafe)
-       ========================================= */
     #lobby-screen {
-      width: 100%;
-      max-width: 440px;
-      margin-top: 14px;
-      display: flex;
-      flex-direction: column;
-      border-radius: 24px;
-      overflow: hidden;
-      background: #17110d;
-      border: 1px solid rgba(245, 195, 130, 0.15);
-      box-shadow:
-        0 30px 70px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 240, 220, 0.08);
+      width: 100%; max-width: 440px; margin-top: 14px; display: flex; flex-direction: column;
+      border-radius: 24px; overflow: hidden; background: #17110d; border: 1px solid rgba(245, 195, 130, 0.15);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 220, 0.08);
     }
-
-    .hero-stage {
-      position: relative;
-      height: 205px;
-      width: 100%;
-      overflow: hidden;
-    }
-
-    .hero-stage canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
+    .hero-stage { position: relative; height: 205px; width: 100%; overflow: hidden; }
+    .hero-stage canvas { width: 100%; height: 100%; display: block; }
     .cafe-hero-overlay {
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.22), transparent 55%),
-        linear-gradient(180deg, rgba(23, 17, 13, 0.12) 0%, rgba(23, 17, 13, 0.56) 58%, #17110d 100%);
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding: 20px 24px 12px;
+      position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px 24px 12px;
+      background: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.22), transparent 55%),
+                  linear-gradient(180deg, rgba(23, 17, 13, 0.12) 0%, rgba(23, 17, 13, 0.56) 58%, #17110d 100%);
     }
-
     .cafe-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      align-self: flex-start;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(23, 17, 13, 0.68);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(251, 191, 36, 0.28);
-      color: #fcd34d;
-      font-size: 0.74rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      margin-bottom: 9px;
+      display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; padding: 5px 11px; border-radius: 999px;
+      background: rgba(23, 17, 13, 0.68); backdrop-filter: blur(10px); border: 1px solid rgba(251, 191, 36, 0.28);
+      color: #fcd34d; font-size: 0.74rem; font-weight: 600; margin-bottom: 9px;
     }
-
-    .lobby-title {
-      margin: 0;
-      font-size: 1.52rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      color: #fffbeb;
-      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65);
-    }
-
-    .lobby-sub {
-      margin: 4px 0 0;
-      font-size: 0.85rem;
-      color: #d6c5b3;
-      line-height: 1.45;
-    }
-
-    .cafe-body {
-      padding: 12px 24px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
+    .lobby-title { margin: 0; font-size: 1.52rem; font-weight: 800; letter-spacing: -0.03em; color: #fffbeb; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65); }
+    .lobby-sub { margin: 4px 0 0; font-size: 0.85rem; color: #d6c5b3; line-height: 1.45; }
+    .cafe-body { padding: 12px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
     @media (max-width: 460px) {
-      .hero-stage { height: 185px; }
-      .cafe-hero-overlay { padding: 16px 18px 10px; }
-      .cafe-body { padding: 10px 18px 20px; }
+      .hero-stage { height: 185px; } .cafe-hero-overlay { padding: 16px 18px 10px; } .cafe-body { padding: 10px 18px 20px; }
     }
 
     .field { display: flex; flex-direction: column; gap: 6px; }
     .field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-
     input[type="text"] {
-      width: 100%;
-      background: rgba(255, 248, 235, 0.045);
-      border: 1px solid rgba(255, 225, 190, 0.13);
-      border-radius: 12px;
-      padding: 11px 13px;
-      color: var(--text);
-      font-size: 0.94rem;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.15s, background 0.15s;
+      width: 100%; background: rgba(255, 248, 235, 0.045); border: 1px solid rgba(255, 225, 190, 0.13);
+      border-radius: 12px; padding: 11px 13px; color: var(--text); font-size: 0.94rem; font-family: inherit; outline: none;
     }
     input[type="text"]::placeholder { color: rgba(176, 155, 134, 0.55); }
-    input[type="text"]:focus {
-      border-color: var(--accent);
-      background: rgba(255, 248, 235, 0.07);
-    }
+    input[type="text"]:focus { border-color: var(--accent); background: rgba(255, 248, 235, 0.07); }
 
-    .rule-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: rgba(0, 0, 0, 0.28);
-      padding: 5px;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 225, 190, 0.08);
-    }
-
-    .rule-option {
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      padding: 10px 10px;
-      text-align: center;
-      color: var(--muted);
-    }
-    .rule-option.active {
-      background: rgba(245, 158, 11, 0.16);
-      border-color: rgba(245, 158, 11, 0.36);
-      color: #fde68a;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);
-    }
+    .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(0, 0, 0, 0.28); padding: 5px; border-radius: 14px; border: 1px solid rgba(255, 225, 190, 0.08); }
+    .rule-option { background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 10px; text-align: center; color: var(--muted); }
+    .rule-option.active { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.36); color: #fde68a; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12); }
     .rule-option .r-name { font-weight: 700; font-size: 0.88rem; display: block; }
     .rule-option .r-desc { font-size: 0.72rem; opacity: 0.78; margin-top: 3px; display: block; line-height: 1.32; font-weight: 400; }
 
     .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.78rem; }
     .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: rgba(255, 225, 190, 0.1); }
-
     .join-row { display: flex; gap: 8px; }
     .join-row input { flex: 1; }
-
-    .local-warn {
-      display: none;
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fecaca;
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 0.81rem;
-      line-height: 1.45;
-    }
+    .local-warn { display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; border-radius: 12px; padding: 10px 12px; font-size: 0.81rem; line-height: 1.45; }
     .local-warn.show { display: block; }
 
-    #invite-box {
-      width: 100%;
-      max-width: 580px;
-      margin-bottom: 14px;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      padding: 16px 18px;
-    }
-
+    #invite-box { width: 100%; max-width: 580px; margin-bottom: 14px; display: none; flex-direction: column; gap: 10px; padding: 16px 18px; }
     .invite-row { display: flex; gap: 8px; align-items: center; }
     .invite-row input { font-size: 0.85rem; color: #fde68a; }
 
-    /* =========================================
-       게임 화면
-       ========================================= */
-    #game-screen {
-      width: 100%;
-      display: none;
-      grid-template-columns: minmax(0, 580px) minmax(260px, 1fr);
-      gap: 20px;
-      align-items: start;
-      justify-content: center;
-    }
-    @media (max-width: 880px) {
-      #game-screen { grid-template-columns: minmax(0, 580px); }
-    }
-
-    .board-column { display: flex; flex-direction: column; gap: 12px; width: 100%; }
-
-    .players-bar {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 10px;
-    }
-
+    #game-screen { width: 100%; display: none; grid-template-columns: minmax(0, 580px) minmax(260px, 1fr); gap: 20px; align-items: start; justify-content: center; }
+    @media (max-width: 880px) { #game-screen { grid-template-columns: minmax(0, 580px); } }
+    .board-column { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .players-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
     .player-card {
-      background: var(--panel);
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      background: var(--panel); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 11px;
+      display: flex; align-items: center; gap: 9px; min-width: 0; transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .player-card.active-turn {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.3), 0 6px 18px rgba(245, 158, 11, 0.14);
-    }
-
+    .player-card.active-turn { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.3), 0 6px 18px rgba(245, 158, 11, 0.14); }
     .stone-icon { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; }
     .stone-icon.black { background: radial-gradient(circle at 32% 30%, #5b5b5b, #0c0c0c 72%); border: 1px solid #3a3a3a; }
     .stone-icon.white { background: radial-gradient(circle at 32% 30%, #ffffff, #d1d5db 78%); border: 1px solid #9ca3af; }
-
     .player-info { min-width: 0; flex: 1; }
-    .player-name {
-      font-weight: 700;
-      font-size: 0.92rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      color: var(--text);
+    .player-name { font-weight: 700; font-size: 0.91rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; color: var(--text); }
+    .me-tag { font-size: 0.66rem; background: rgba(245, 158, 11, 0.2); color: #fcd34d; padding: 1px 6px; border-radius: 6px; font-weight: 700; flex-shrink: 0; }
+    .player-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .nick-edit-btn {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 248, 235, 0.06);
+      border: 1px solid rgba(255, 225, 190, 0.14); color: var(--text); display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; padding: 0;
     }
-    .me-tag {
-      font-size: 0.68rem;
-      background: rgba(245, 158, 11, 0.2);
-      color: #fcd34d;
-      padding: 1px 6px;
-      border-radius: 6px;
-      font-weight: 700;
-    }
-    .player-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .nick-edit-btn:hover { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.45); }
 
-    .center-meta {
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      align-items: center;
+    .center-meta { text-align: center; font-size: 0.78rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; align-items: center; }
+    .rule-pill { padding: 2px 8px; border-radius: 999px; background: var(--panel-light); border: 1px solid var(--border); font-weight: 600; color: var(--text); font-size: 0.72rem; }
+    .timer-pill {
+      font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.88rem; padding: 3px 10px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7;
     }
-    .rule-pill {
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--panel-light);
-      border: 1px solid var(--border);
-      font-weight: 600;
-      color: var(--text);
-    }
+    .timer-pill.warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+    .timer-pill.danger { background: rgba(239, 68, 68, 0.24); border-color: rgba(239, 68, 68, 0.65); color: #fca5a5; animation: timerPulse 0.65s infinite; }
+    .timer-pill.paused { background: rgba(255, 248, 235, 0.05); border-color: var(--border); color: var(--muted); }
+    @keyframes timerPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+    .timer-bar-track { width: 100%; height: 5px; background: rgba(255, 248, 235, 0.08); border-radius: 999px; overflow: hidden; }
+    .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #fbbf24); border-radius: 999px; transition: width 0.1s linear; }
+    .timer-bar-fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .timer-bar-fill.danger { background: linear-gradient(90deg, #dc2626, #f87171); }
 
     .board-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #8c6223;
-      background: #d8ac57;
-      user-select: none;
-      touch-action: manipulation;
+      position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #8c6223; background: #d8ac57; user-select: none; touch-action: manipulation;
     }
     canvas#omok-board { width: 100%; height: 100%; display: block; cursor: pointer; }
 
+    .reaction-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 15; }
+    .reaction-toast {
+      position: absolute; left: 50%; display: inline-flex; align-items: center; gap: 9px; padding: 9px 16px 9px 13px; border-radius: 999px;
+      background: rgba(22, 15, 10, 0.88); backdrop-filter: blur(10px); border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 22px rgba(245, 158, 11, 0.22); color: #fffbeb; font-size: 0.88rem; font-weight: 700;
+      white-space: nowrap; animation: reactionMain 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .reaction-toast.from-me { bottom: 16%; }
+    .reaction-toast.from-opp { top: 14%; border-color: rgba(96, 165, 250, 0.6); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 22px rgba(59, 130, 246, 0.22); }
+    .reaction-toast .r-emoji { font-size: 2.1rem; line-height: 1; display: inline-block; }
+    .reaction-toast .r-emoji.anim-wiggle { animation: emojiWiggle 0.45s ease-in-out infinite; }
+    .reaction-toast .r-emoji.anim-alarm { animation: emojiAlarm 0.26s ease-in-out infinite; }
+    .reaction-toast .r-emoji.anim-pulse { animation: emojiPulse 0.45s ease-in-out infinite; }
+    .reaction-toast .r-emoji.anim-bounce { animation: emojiBounce 0.5s ease-in-out infinite; }
+    .reaction-toast .r-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .reaction-toast .r-dot.black { background: #111; border: 1.5px solid #666; }
+    .reaction-toast .r-dot.white { background: #f8fafc; border: 1.5px solid #94a3b8; }
+    .reaction-float { position: absolute; font-size: 1.75rem; line-height: 1; animation: floatSpark 1.65s ease-out forwards; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); }
+
+    @keyframes reactionMain {
+      0% { opacity: 0; transform: translate(-50%, 18px) scale(0.55); }
+      14% { opacity: 1; transform: translate(-50%, -4px) scale(1.06); }
+      24% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      78% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -28px) scale(0.92); }
+    }
+    @keyframes floatSpark {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.5) rotate(0deg); }
+      18% { opacity: 0.95; transform: translate(-50%, -18px) scale(1.1) rotate(var(--rot, 10deg)); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -125px) scale(0.85) rotate(var(--rot2, -15deg)); }
+    }
+    @keyframes emojiWiggle { 0%, 100% { transform: rotate(-14deg) scale(1.05); } 50% { transform: rotate(14deg) scale(1.12); } }
+    @keyframes emojiAlarm { 0%, 100% { transform: translateX(-3px) rotate(-10deg); } 50% { transform: translateX(3px) rotate(10deg) scale(1.1); } }
+    @keyframes emojiPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+    @keyframes emojiBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px) scale(1.08); } }
+
     .board-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
       background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(16, 185, 129, 0.15));
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 12px;
-      padding: 11px 14px;
+      border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 12px; padding: 11px 14px;
     }
     .board-banner.show { display: flex; }
     .banner-text { font-weight: 700; font-size: 0.98rem; color: var(--text); }
-
-    .board-options {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
+    .board-options { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 0.82rem; color: var(--muted); }
     .toggle-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
 
     .side-column { display: flex; flex-direction: column; gap: 14px; }
     .actions-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
     .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
     .chat-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
     .chat-title { font-size: 0.9rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; color: var(--text); }
-
     .chat-messages {
-      height: 210px;
-      overflow-y: auto;
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-size: 0.86rem;
+      height: 210px; overflow-y: auto; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 7px; font-size: 0.86rem;
     }
     .chat-msg { line-height: 1.4; word-break: break-word; }
     .chat-msg .sender { font-weight: 700; margin-right: 6px; color: #fbbf24; }
     .chat-msg.opp .sender { color: #93c5fd; }
     .chat-msg.sys { color: var(--muted); font-size: 0.8rem; font-style: italic; }
-
     .emoji-bar { display: flex; gap: 5px; }
-    .emoji-btn {
-      flex: 1;
-      min-width: 0;
-      background: rgba(255, 248, 235, 0.05);
-      border: 1px solid var(--border);
-      padding: 6px 0;
-      font-size: 1.05rem;
-      border-radius: 9px;
-    }
-    .emoji-btn:hover:not(:disabled) { background: rgba(255, 248, 235, 0.12); }
-
+    .emoji-btn { flex: 1; min-width: 0; background: rgba(255, 248, 235, 0.05); border: 1px solid var(--border); padding: 6px 0; font-size: 1.05rem; border-radius: 9px; }
+    .emoji-btn:hover:not(:disabled) { background: rgba(255, 248, 235, 0.14); transform: translateY(-1px); }
     .chat-input-row { display: flex; gap: 6px; }
     .chat-input-row input { padding: 9px 11px; font-size: 0.88rem; }
 
-    /* =========================================
-       역동적인 승리/결과 오버레이 & 꽃가루
-       ========================================= */
-    #confetti-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 65;
-    }
-
+    #confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 65; }
     .victory-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(8, 5, 3, 0.72);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 45;
-      opacity: 0;
-      transition: opacity 0.25s ease;
+      position: fixed; inset: 0; background: rgba(8, 5, 3, 0.72); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 45; opacity: 0; transition: opacity 0.25s ease;
     }
-    .victory-backdrop.show {
-      display: flex;
-      opacity: 1;
-    }
-
+    .victory-backdrop.show { display: flex; opacity: 1; }
     .victory-card {
-      position: relative;
-      width: 100%;
-      max-width: 400px;
-      background: linear-gradient(165deg, #271b14 0%, #150e0a 100%);
-      border: 1.5px solid rgba(251, 191, 36, 0.38);
-      border-radius: 24px;
-      padding: 32px 24px 24px;
-      text-align: center;
-      overflow: hidden;
-      box-shadow:
-        0 30px 75px rgba(0, 0, 0, 0.78),
-        0 0 45px rgba(245, 158, 11, 0.18),
-        inset 0 1px 0 rgba(255, 240, 220, 0.16);
-      transform: scale(0.68) translateY(28px);
-      opacity: 0;
+      position: relative; width: 100%; max-width: 400px; background: linear-gradient(165deg, #271b14 0%, #150e0a 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.38); border-radius: 24px; padding: 32px 24px 24px; text-align: center; overflow: hidden;
+      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.78), 0 0 45px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(255, 240, 220, 0.16);
+      transform: scale(0.68) translateY(28px); opacity: 0;
     }
-
-    .victory-backdrop.show .victory-card {
-      animation: victoryPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-
+    .victory-backdrop.show .victory-card { animation: victoryPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
     .victory-backdrop.show.is-defeat .victory-card {
-      border-color: rgba(248, 113, 113, 0.35);
-      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.8), 0 0 35px rgba(239, 68, 68, 0.12);
+      border-color: rgba(248, 113, 113, 0.35); box-shadow: 0 30px 75px rgba(0, 0, 0, 0.8), 0 0 35px rgba(239, 68, 68, 0.12);
       animation: defeatDrop 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-
-    @keyframes victoryPop {
-      0% { opacity: 0; transform: scale(0.65) translateY(32px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    @keyframes defeatDrop {
-      0% { opacity: 0; transform: translateY(-24px) scale(0.94); }
-      60% { opacity: 1; transform: translateY(4px) scale(1); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
+    @keyframes victoryPop { 0% { opacity: 0; transform: scale(0.65) translateY(32px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes defeatDrop { 0% { opacity: 0; transform: translateY(-24px) scale(0.94); } 60% { opacity: 1; transform: translateY(4px) scale(1); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
     .victory-rays {
-      position: absolute;
-      width: 280px;
-      height: 280px;
-      top: -85px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: repeating-conic-gradient(
-        from 0deg,
-        rgba(251, 191, 36, 0.18) 0deg 12deg,
-        transparent 12deg 24deg
-      );
-      mask-image: radial-gradient(circle, black 8%, transparent 66%);
-      -webkit-mask-image: radial-gradient(circle, black 8%, transparent 66%);
-      animation: spinRays 16s linear infinite;
-      pointer-events: none;
+      position: absolute; width: 280px; height: 280px; top: -85px; left: 50%; transform: translateX(-50%);
+      background: repeating-conic-gradient(from 0deg, rgba(251, 191, 36, 0.18) 0deg 12deg, transparent 12deg 24deg);
+      mask-image: radial-gradient(circle, black 8%, transparent 66%); -webkit-mask-image: radial-gradient(circle, black 8%, transparent 66%);
+      animation: spinRays 16s linear infinite; pointer-events: none;
     }
-    .is-defeat .victory-rays {
-      background: radial-gradient(circle, rgba(239, 68, 68, 0.14), transparent 65%);
-      animation: none;
-    }
-
-    @keyframes spinRays {
-      from { transform: translateX(-50%) rotate(0deg); }
-      to { transform: translateX(-50%) rotate(360deg); }
-    }
-
+    .is-defeat .victory-rays { background: radial-gradient(circle, rgba(239, 68, 68, 0.14), transparent 65%); animation: none; }
+    @keyframes spinRays { from { transform: translateX(-50%) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
     .victory-emblem {
-      position: relative;
-      width: 76px;
-      height: 76px;
-      margin: 0 auto 14px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.35rem;
-      background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.32), rgba(217, 119, 6, 0.12));
-      border: 2px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.3);
+      position: relative; width: 76px; height: 76px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 2.35rem; background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.32), rgba(217, 119, 6, 0.12));
+      border: 2px solid rgba(251, 191, 36, 0.55); box-shadow: 0 10px 28px rgba(245, 158, 11, 0.3);
       animation: emblemBounce 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both;
     }
-    .is-defeat .victory-emblem {
-      background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.2), rgba(127, 29, 29, 0.14));
-      border-color: rgba(248, 113, 113, 0.4);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-    }
-
-    @keyframes emblemBounce {
-      0% { transform: scale(0) rotate(-18deg); }
-      100% { transform: scale(1) rotate(0deg); }
-    }
-
-    .victory-kicker {
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.16em;
-      color: #fbbf24;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-      position: relative;
-    }
+    .is-defeat .victory-emblem { background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.2), rgba(127, 29, 29, 0.14)); border-color: rgba(248, 113, 113, 0.4); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45); }
+    @keyframes emblemBounce { 0% { transform: scale(0) rotate(-18deg); } 100% { transform: scale(1) rotate(0deg); } }
+    .victory-kicker { font-size: 0.76rem; font-weight: 800; letter-spacing: 0.16em; color: #fbbf24; text-transform: uppercase; margin-bottom: 6px; position: relative; }
     .is-defeat .victory-kicker { color: #fca5a5; }
-
     .victory-title {
-      margin: 0;
-      font-size: 1.75rem;
-      font-weight: 900;
-      letter-spacing: -0.03em;
-      position: relative;
-      background: linear-gradient(90deg, #fffbeb 0%, #fde68a 45%, #fffbeb 65%, #f59e0b 100%);
-      background-size: 200% auto;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      animation: shimmerText 2.8s linear infinite;
+      margin: 0; font-size: 1.75rem; font-weight: 900; letter-spacing: -0.03em; position: relative;
+      background: linear-gradient(90deg, #fffbeb 0%, #fde68a 45%, #fffbeb 65%, #f59e0b 100%); background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmerText 2.8s linear infinite;
     }
-    .is-defeat .victory-title {
-      background: none;
-      -webkit-text-fill-color: #f5ede4;
-      animation: none;
-    }
-
-    @keyframes shimmerText {
-      to { background-position: 200% center; }
-    }
-
-    .victory-sub {
-      margin: 6px 0 18px;
-      font-size: 0.92rem;
-      color: #d6c5b3;
-      line-height: 1.45;
-      position: relative;
-    }
-
+    .is-defeat .victory-title { background: none; -webkit-text-fill-color: #f5ede4; animation: none; }
+    @keyframes shimmerText { to { background-position: 200% center; } }
+    .victory-sub { margin: 6px 0 18px; font-size: 0.92rem; color: #d6c5b3; line-height: 1.45; position: relative; }
     .victory-matchup {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 8px;
-      background: rgba(0, 0, 0, 0.34);
-      border: 1px solid rgba(255, 225, 190, 0.1);
-      border-radius: 14px;
-      padding: 12px 12px;
-      margin-bottom: 18px;
-      position: relative;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 225, 190, 0.1); border-radius: 14px; padding: 12px; margin-bottom: 18px; position: relative;
     }
-
-    .v-side {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-      min-width: 0;
-    }
-    .v-side-name {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--text-body);
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    .v-side { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+    .v-side-name { font-size: 0.85rem; font-weight: 700; color: var(--text-body); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .v-side.winner .v-side-name { color: #fde68a; }
+    .v-stats { font-size: 0.76rem; color: var(--muted); display: flex; flex-direction: column; gap: 3px; align-items: center; }
+    .v-stats strong { color: var(--text); font-size: 0.88rem; }
+    .victory-actions { display: flex; flex-direction: column; gap: 9px; position: relative; }
+    .victory-actions-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    .v-stats {
-      font-size: 0.76rem;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      align-items: center;
-    }
-    .v-stats strong {
-      color: var(--text);
-      font-size: 0.88rem;
-    }
-
-    .victory-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      position: relative;
-    }
-    .victory-actions-sub {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.68);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 55;
-    }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 55; }
     .modal-backdrop.show { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 360px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      text-align: center;
-      box-shadow: 0 24px 55px rgba(0,0,0,0.65);
-    }
+    .modal { width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 22px; text-align: center; box-shadow: 0 24px 55px rgba(0,0,0,0.65); }
     .modal h3 { margin: 0 0 8px; font-size: 1.12rem; color: var(--text); }
-    .modal p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+    .modal p { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
     .modal-btns { display: flex; gap: 10px; justify-content: center; }
     .modal-btns button { flex: 1; }
-
     .toast {
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%) translateY(16px);
-      background: #1d1510;
-      color: #fef3c7;
-      border: 1px solid rgba(245, 195, 130, 0.25);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 70;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px); background: #1d1510; color: #fef3c7;
+      border: 1px solid rgba(245, 195, 130, 0.25); padding: 10px 16px; border-radius: 999px; font-size: 0.88rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 70; box-shadow: 0 10px 25px rgba(0,0,0,0.55);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
@@ -766,27 +308,20 @@
       <span>오목 온라인</span>
     </div>
     <div class="header-right">
-      <div id="conn-badge" class="badge">
-        <span class="dot"></span>
-        <span id="conn-text">대기 중</span>
-      </div>
+      <div id="conn-badge" class="badge"><span class="dot"></span><span id="conn-text">대기 중</span></div>
       <button id="sound-btn" class="btn-icon" title="효과음 켜기/끄기">🔊 소리</button>
     </div>
   </header>
 
   <main>
-    <!-- 로비 화면 -->
     <section id="lobby-screen">
       <div class="hero-stage">
         <canvas id="hero-board"></canvas>
         <div class="cafe-hero-overlay">
           <div class="cafe-pill">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
-              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-              <line x1="6" y1="2" x2="6" y2="4"/>
-              <line x1="10" y1="2" x2="10" y2="4"/>
-              <line x1="14" y1="2" x2="14" y2="4"/>
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+              <line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
             </svg>
             <span>1:1 실시간 매치</span>
           </div>
@@ -797,15 +332,13 @@
 
       <div class="cafe-body">
         <div id="lobby-local-warn" class="local-warn">
-          ⚠️ 현재 <strong>내 컴퓨터 내부 주소(로컬)</strong>에서 열려 있고, 코드 내 <code>GITHUB_URL</code>이 설정되지 않았습니다.<br>
-          코드 상단의 <code>GITHUB_URL</code>에 본인 GitHub Pages 주소를 입력하거나, GitHub Pages 사이트에서 직접 접속해 주세요.
+          ⚠️ 현재 <strong>내 컴퓨터(로컬)</strong>에서 열려 있고 <code>GITHUB_URL</code>이 미설정 상태입니다.<br>
+          코드 상단 <code>GITHUB_URL</code>에 본인 GitHub Pages 주소를 입력하거나 GitHub Pages 사이트에서 접속하세요.
         </div>
-
         <div class="field">
           <label for="nick-input">내 닉네임</label>
           <input id="nick-input" type="text" maxlength="14" placeholder="닉네임 입력 (예: 바둑왕)" />
         </div>
-
         <div class="field">
           <label>게임 규칙 선택</label>
           <div class="rule-grid">
@@ -819,25 +352,20 @@
             </button>
           </div>
         </div>
-
         <button id="create-room-btn" class="btn-primary">새 방 만들기 (초대 링크 생성)</button>
-
         <div class="divider">또는 초대 코드로 참가</div>
-
         <div class="join-row">
           <input id="join-code-input" type="text" placeholder="방 코드 또는 초대 링크 붙여넣기" />
           <button id="join-room-btn" class="btn-secondary">참가</button>
         </div>
-
         <button id="local-mode-btn" class="btn-secondary">같은 기기에서 2인 대전 (오프라인)</button>
       </div>
     </section>
 
-    <!-- 초대 링크 안내 박스 -->
     <section id="invite-box" class="card">
       <div id="invite-local-warn" class="local-warn">
-        ⚠️ <strong>주의:</strong> 코드 상단 <code>GITHUB_URL</code>이 아직 기본값이라 로컬 주소(<code>file://</code>)가 생성되었습니다. 이 링크는 <strong>친구 컴퓨터에서 열리지 않습니다.</strong><br>
-        <code>GITHUB_URL</code>에 본인 GitHub Pages 주소를 입력하거나, GitHub Pages 사이트에서 방을 만들어 주세요!
+        ⚠️ <strong>주의:</strong> <code>GITHUB_URL</code>이 기본값이라 로컬 주소가 생성되었습니다.
+        <code>GITHUB_URL</code>에 본인 GitHub Pages 주소를 입력하거나 GitHub Pages 사이트에서 방을 만들어 주세요!
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <strong style="font-size:0.95rem;">📩 상대방에게 아래 링크(또는 방 코드)를 보내세요</strong>
@@ -849,7 +377,6 @@
       </div>
     </section>
 
-    <!-- 게임 화면 -->
     <section id="game-screen">
       <div class="board-column">
         <div class="players-bar">
@@ -859,9 +386,11 @@
               <div class="player-name" id="name-black">흑돌</div>
               <div class="player-sub" id="sub-black">선공</div>
             </div>
+            <button type="button" id="edit-black-btn" class="nick-edit-btn" title="닉네임 수정">✏️</button>
           </div>
 
           <div class="center-meta">
+            <span class="timer-pill paused" id="turn-timer">15초</span>
             <span class="rule-pill" id="rule-badge">렌주룰</span>
             <span id="move-count">0수</span>
           </div>
@@ -872,8 +401,11 @@
               <div class="player-name" id="name-white">백돌</div>
               <div class="player-sub" id="sub-white">후공</div>
             </div>
+            <button type="button" id="edit-white-btn" class="nick-edit-btn" title="닉네임 수정">✏️</button>
           </div>
         </div>
+
+        <div class="timer-bar-track"><div id="timer-bar-fill" class="timer-bar-fill"></div></div>
 
         <div id="result-banner" class="board-banner">
           <span class="banner-text" id="result-text">흑 승리!</span>
@@ -882,6 +414,7 @@
 
         <div class="board-wrap">
           <canvas id="omok-board"></canvas>
+          <div id="reaction-layer" class="reaction-layer"></div>
         </div>
 
         <div class="board-options">
@@ -910,11 +443,11 @@
           </div>
           <div id="chat-messages" class="chat-messages"></div>
           <div class="emoji-bar">
-            <button class="emoji-btn" data-emoji="👍">👍</button>
-            <button class="emoji-btn" data-emoji="👏">👏</button>
-            <button class="emoji-btn" data-emoji="😅">😅</button>
-            <button class="emoji-btn" data-emoji="🤔">🤔</button>
-            <button class="emoji-btn" data-emoji="🔥">🔥</button>
+            <button class="emoji-btn" data-emoji="👍" title="좋아요">👍</button>
+            <button class="emoji-btn" data-emoji="👏" title="박수">👏</button>
+            <button class="emoji-btn" data-emoji="😅" title="머쓱">😅</button>
+            <button class="emoji-btn" data-emoji="🤔" title="고민 중">🤔</button>
+            <button class="emoji-btn" data-emoji="🔥" title="불타오른다">🔥</button>
             <button class="emoji-btn" data-emoji="😜" title="메롱">😜</button>
             <button class="emoji-btn" data-emoji="⏰" title="빨리 두세요!">⏰</button>
           </div>
@@ -927,7 +460,6 @@
     </section>
   </main>
 
-  <!-- 역동적인 승리 / 결과 팝업 -->
   <div id="victory-backdrop" class="victory-backdrop">
     <div class="victory-card">
       <div class="victory-rays"></div>
@@ -935,22 +467,11 @@
       <div class="victory-kicker" id="v-kicker">VICTORY</div>
       <h2 class="victory-title" id="v-title">승리했습니다!</h2>
       <p class="victory-sub" id="v-sub">환상적인 5목 완성!</p>
-
       <div class="victory-matchup">
-        <div class="v-side" id="v-black-side">
-          <div class="stone-icon black"></div>
-          <div class="v-side-name" id="v-black-name">흑돌</div>
-        </div>
-        <div class="v-stats">
-          <strong id="v-moves">0수</strong>
-          <span id="v-rule">렌주룰</span>
-        </div>
-        <div class="v-side" id="v-white-side">
-          <div class="stone-icon white"></div>
-          <div class="v-side-name" id="v-white-name">백돌</div>
-        </div>
+        <div class="v-side" id="v-black-side"><div class="stone-icon black"></div><div class="v-side-name" id="v-black-name">흑돌</div></div>
+        <div class="v-stats"><strong id="v-moves">0수</strong><span id="v-rule">렌주룰</span></div>
+        <div class="v-side" id="v-white-side"><div class="stone-icon white"></div><div class="v-side-name" id="v-white-name">백돌</div></div>
       </div>
-
       <div class="victory-actions">
         <button id="v-rematch-btn" class="btn-primary">🔄 다시 하기 (흑백 교대)</button>
         <div class="victory-actions-sub">
@@ -961,11 +482,11 @@
     </div>
   </div>
 
-  <!-- 일반 확인 모달 -->
   <div id="modal-backdrop" class="modal-backdrop">
     <div class="modal">
       <h3 id="modal-title">알림</h3>
       <p id="modal-desc"></p>
+      <input id="modal-input" type="text" maxlength="14" style="display:none; margin-bottom:14px;" />
       <div class="modal-btns" id="modal-btns"></div>
     </div>
   </div>
@@ -975,155 +496,221 @@
   <script>
     (() => {
       // ★ 본인의 GitHub Pages 주소를 여기에 입력하세요!
-      // (예: "https://kimhobin.github.io/omok/")
       const GITHUB_URL = "https://본인아이디.github.io/저장소이름/";
 
-      const BOARD_SIZE = 15;
-      const EMPTY = 0, BLACK = 1, WHITE = 2;
+      const BOARD_SIZE = 15, EMPTY = 0, BLACK = 1, WHITE = 2;
       const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
       const TOPIC_PREFIX = "omok-kr-v2/";
-
+      const TURN_LIMIT_MS = 15000;
       const BROKERS = [
         { name: "EMQX(8084)", url: "wss://broker.emqx.io:8084/mqtt" },
         { name: "HiveMQ(8884)", url: "wss://broker.hivemq.com:8884/mqtt" },
         { name: "Eclipse(443)", url: "wss://mqtt.eclipseprojects.io:443/mqtt" },
       ];
 
-      const lobbyScreen = document.getElementById("lobby-screen");
-      const gameScreen = document.getElementById("game-screen");
-      const inviteBox = document.getElementById("invite-box");
-      const inviteUrlInput = document.getElementById("invite-url-input");
-      const roomCodeLabel = document.getElementById("room-code-label");
-      const lobbyLocalWarn = document.getElementById("lobby-local-warn");
-      const inviteLocalWarn = document.getElementById("invite-local-warn");
-      const nickInput = document.getElementById("nick-input");
-      const joinCodeInput = document.getElementById("join-code-input");
-      const connBadge = document.getElementById("conn-badge");
-      const connText = document.getElementById("conn-text");
-      const soundBtn = document.getElementById("sound-btn");
-      const relayLabel = document.getElementById("relay-label");
+      const $ = (id) => document.getElementById(id);
+      const lobbyScreen = $("lobby-screen"), gameScreen = $("game-screen"), inviteBox = $("invite-box");
+      const inviteUrlInput = $("invite-url-input"), roomCodeLabel = $("room-code-label");
+      const lobbyLocalWarn = $("lobby-local-warn"), inviteLocalWarn = $("invite-local-warn");
+      const nickInput = $("nick-input"), joinCodeInput = $("join-code-input");
+      const connBadge = $("conn-badge"), connText = $("conn-text"), soundBtn = $("sound-btn"), relayLabel = $("relay-label");
+      const heroCanvas = $("hero-board"), heroCtx = heroCanvas.getContext("2d");
+      const confettiCanvas = $("confetti-canvas"), confettiCtx = confettiCanvas.getContext("2d");
+      const canvas = $("omok-board"), ctx = canvas.getContext("2d"), reactionLayer = $("reaction-layer");
+      const cardBlack = $("card-black"), cardWhite = $("card-white");
+      const nameBlack = $("name-black"), nameWhite = $("name-white"), subBlack = $("sub-black"), subWhite = $("sub-white");
+      const editBlackBtn = $("edit-black-btn"), editWhiteBtn = $("edit-white-btn");
+      const ruleBadge = $("rule-badge"), moveCountEl = $("move-count"), turnTimerEl = $("turn-timer"), timerBarFill = $("timer-bar-fill");
+      const turnHint = $("turn-hint"), resultBanner = $("result-banner"), resultText = $("result-text"), confirmTapToggle = $("confirm-tap-toggle");
+      const undoBtn = $("undo-btn"), rematchBtn = $("rematch-btn"), bannerRematchBtn = $("banner-rematch-btn"), resignBtn = $("resign-btn"), leaveBtn = $("leave-btn");
+      const chatCard = $("chat-card"), chatMessages = $("chat-messages"), chatInput = $("chat-input"), chatSendBtn = $("chat-send-btn");
+      const victoryBackdrop = $("victory-backdrop"), vEmblem = $("v-emblem"), vKicker = $("v-kicker"), vTitle = $("v-title"), vSub = $("v-sub");
+      const vBlackSide = $("v-black-side"), vWhiteSide = $("v-white-side"), vBlackName = $("v-black-name"), vWhiteName = $("v-white-name");
+      const vMoves = $("v-moves"), vRule = $("v-rule"), vRematchBtn = $("v-rematch-btn"), vInspectBtn = $("v-inspect-btn"), vLeaveBtn = $("v-leave-btn");
+      const modalBackdrop = $("modal-backdrop"), modalTitle = $("modal-title"), modalDesc = $("modal-desc"), modalInput = $("modal-input"), modalBtns = $("modal-btns");
+      const toastEl = $("toast");
 
-      const heroCanvas = document.getElementById("hero-board");
-      const heroCtx = heroCanvas.getContext("2d");
-      const confettiCanvas = document.getElementById("confetti-canvas");
-      const confettiCtx = confettiCanvas.getContext("2d");
-      const canvas = document.getElementById("omok-board");
-      const ctx = canvas.getContext("2d");
-
-      const cardBlack = document.getElementById("card-black");
-      const cardWhite = document.getElementById("card-white");
-      const nameBlack = document.getElementById("name-black");
-      const nameWhite = document.getElementById("name-white");
-      const subBlack = document.getElementById("sub-black");
-      const subWhite = document.getElementById("sub-white");
-      const ruleBadge = document.getElementById("rule-badge");
-      const moveCountEl = document.getElementById("move-count");
-      const turnHint = document.getElementById("turn-hint");
-      const resultBanner = document.getElementById("result-banner");
-      const resultText = document.getElementById("result-text");
-      const confirmTapToggle = document.getElementById("confirm-tap-toggle");
-
-      const undoBtn = document.getElementById("undo-btn");
-      const rematchBtn = document.getElementById("rematch-btn");
-      const bannerRematchBtn = document.getElementById("banner-rematch-btn");
-      const resignBtn = document.getElementById("resign-btn");
-      const leaveBtn = document.getElementById("leave-btn");
-
-      const chatCard = document.getElementById("chat-card");
-      const chatMessages = document.getElementById("chat-messages");
-      const chatInput = document.getElementById("chat-input");
-      const chatSendBtn = document.getElementById("chat-send-btn");
-
-      const victoryBackdrop = document.getElementById("victory-backdrop");
-      const vEmblem = document.getElementById("v-emblem");
-      const vKicker = document.getElementById("v-kicker");
-      const vTitle = document.getElementById("v-title");
-      const vSub = document.getElementById("v-sub");
-      const vBlackSide = document.getElementById("v-black-side");
-      const vWhiteSide = document.getElementById("v-white-side");
-      const vBlackName = document.getElementById("v-black-name");
-      const vWhiteName = document.getElementById("v-white-name");
-      const vMoves = document.getElementById("v-moves");
-      const vRule = document.getElementById("v-rule");
-      const vRematchBtn = document.getElementById("v-rematch-btn");
-      const vInspectBtn = document.getElementById("v-inspect-btn");
-      const vLeaveBtn = document.getElementById("v-leave-btn");
-
-      const modalBackdrop = document.getElementById("modal-backdrop");
-      const modalTitle = document.getElementById("modal-title");
-      const modalDesc = document.getElementById("modal-desc");
-      const modalBtns = document.getElementById("modal-btns");
-      const toastEl = document.getElementById("toast");
-
-      const isLocalOrigin =
-        location.protocol === "file:" ||
-        location.hostname === "localhost" ||
-        location.hostname === "127.0.0.1" ||
-        location.hostname === "";
-
+      const isLocalOrigin = location.protocol === "file:" || ["localhost", "127.0.0.1", ""].includes(location.hostname);
       const cleanGithubUrl = GITHUB_URL.trim();
-      const hasCustomGithubUrl =
-        cleanGithubUrl.startsWith("https://") &&
-        !cleanGithubUrl.includes("본인아이디") &&
-        !cleanGithubUrl.includes("저장소이름");
+      const hasCustomGithubUrl = cleanGithubUrl.startsWith("https://") && !cleanGithubUrl.includes("본인아이디") && !cleanGithubUrl.includes("저장소이름");
+      if (isLocalOrigin && !hasCustomGithubUrl) lobbyLocalWarn.classList.add("show");
 
-      if (isLocalOrigin && !hasCustomGithubUrl) {
-        lobbyLocalWarn.classList.add("show");
-      }
-
-      let client = null;
-      let connectTimeout = null;
-      let helloInterval = null;
-      let victoryTimer = null;
-      let rafId = null;
-      let heroRafId = null;
-      let confettiRafId = null;
-      let soundEnabled = true;
-      let audioCtx = null;
+      let client = null, connectTimeout = null, helloInterval = null, victoryTimer = null;
+      let turnTimerInterval = null, rafId = null, heroRafId = null, confettiRafId = null;
+      let soundEnabled = true, audioCtx = null;
 
       const state = {
-        mode: "lobby",
-        role: null,
-        rule: "renju",
-        roomId: "",
-        brokerIdx: 0,
-        myId: "",
-        oppId: "",
-        myNick: localStorage.getItem("omok_nick") || "",
-        oppNick: "상대방",
-        board: createEmptyBoard(),
-        moves: [],
-        turn: BLACK,
-        hostColor: BLACK,
-        myColor: BLACK,
-        winner: 0,
-        winLine: [],
-        forbidden: createEmptyBoolBoard(),
-        hover: null,
-        pendingTap: null,
-        anim: null,
-        winAnim: null,
-        rematchSent: false,
-        rematchReceived: false,
-        connected: false,
+        mode: "lobby", role: null, rule: "renju", roomId: "", brokerIdx: 0, myId: "", oppId: "",
+        myNick: localStorage.getItem("omok_nick") || "", oppNick: "상대방",
+        localBlackNick: "플레이어 1", localWhiteNick: "플레이어 2",
+        board: createEmptyBoard(), moves: [], turn: BLACK, hostColor: BLACK, myColor: BLACK,
+        winner: 0, winLine: [], forbidden: createEmptyBoolBoard(), hover: null, pendingTap: null,
+        anim: null, winAnim: null, turnDeadline: 0, lastBeepSec: 4, timeoutSent: false,
+        rematchSent: false, rematchReceived: false, connected: false,
       };
 
-      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
-        confirmTapToggle.checked = true;
-      }
+      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) confirmTapToggle.checked = true;
       if (state.myNick) nickInput.value = state.myNick;
 
-      // ============================
-      // 꽃가루 파티클 엔진
-      // ============================
-      let confettiParticles = [];
-      let confettiEndTime = 0;
-
-      function stopConfetti() {
-        if (confettiRafId) {
-          cancelAnimationFrame(confettiRafId);
-          confettiRafId = null;
+      // 15초 턴 제한 타이머
+      function stopTurnTimer(resetDisplay = false) {
+        clearInterval(turnTimerInterval);
+        turnTimerInterval = null;
+        if (resetDisplay) {
+          turnTimerEl.textContent = "15초"; turnTimerEl.className = "timer-pill paused";
+          timerBarFill.style.width = "100%"; timerBarFill.className = "timer-bar-fill";
+        } else if (state.winner !== 0) {
+          turnTimerEl.textContent = "종료"; turnTimerEl.className = "timer-pill paused";
+          timerBarFill.style.width = "0%"; timerBarFill.className = "timer-bar-fill";
         }
+      }
+
+      function startTurnTimer() {
+        stopTurnTimer(false);
+        if (!(state.winner === 0 && (state.mode === "local" || (state.mode === "online" && state.connected)))) {
+          stopTurnTimer(true);
+          return;
+        }
+        state.turnDeadline = Date.now() + TURN_LIMIT_MS;
+        state.lastBeepSec = 4;
+        state.timeoutSent = false;
+        updateTimerTick();
+        turnTimerInterval = setInterval(updateTimerTick, 100);
+      }
+
+      function updateTimerTick() {
+        if (state.winner !== 0 || (state.mode === "online" && !state.connected)) {
+          stopTurnTimer(state.winner === 0);
+          return;
+        }
+        const msLeft = state.turnDeadline - Date.now();
+        const secCeil = Math.max(0, Math.ceil(msLeft / 1000));
+        const pct = Math.max(0, Math.min(100, (msLeft / TURN_LIMIT_MS) * 100));
+        turnTimerEl.textContent = `${secCeil}초`;
+        timerBarFill.style.width = `${pct}%`;
+
+        const lvl = secCeil <= 3 ? "danger" : (secCeil <= 5 ? "warn" : "");
+        turnTimerEl.className = "timer-pill" + (lvl ? " " + lvl : "");
+        timerBarFill.className = "timer-bar-fill" + (lvl ? " " + lvl : "");
+
+        if (secCeil >= 1 && secCeil <= 3 && secCeil < state.lastBeepSec) {
+          state.lastBeepSec = secCeil;
+          if (canLocalPlayerAct()) playTickSound(secCeil === 1);
+        }
+
+        if (msLeft <= 0) {
+          if (state.mode === "local") {
+            const names = getPlayerNames();
+            const loserName = state.turn === BLACK ? names.black : names.white;
+            handleTimeoutLoss(state.turn, `${loserName}님이 15초를 초과하여 패배했습니다.`);
+          } else if (state.mode === "online") {
+            if (state.turn === state.myColor && !state.timeoutSent) {
+              state.timeoutSent = true;
+              publishToPeer({ type: "timeout", loserColor: state.myColor, moveIndex: state.moves.length });
+              handleTimeoutLoss(state.myColor, "15초 시간 초과로 패배했습니다.");
+            } else if (state.turn !== state.myColor && msLeft <= -2500 && !state.timeoutSent) {
+              state.timeoutSent = true;
+              handleTimeoutLoss(state.turn, `${state.oppNick || "상대방"}님이 시간 초과하여 승리했습니다!`);
+            }
+          }
+        }
+      }
+
+      function handleTimeoutLoss(loserColor, reasonText) {
+        if (state.winner !== 0) return;
+        stopTurnTimer(false);
+        state.winner = loserColor === BLACK ? WHITE : BLACK;
+        if (state.mode === "local" || state.winner === state.myColor) playWinSound();
+        updateUI(); drawBoard();
+        appendChat("", reasonText, "sys");
+        showVictoryModal(reasonText);
+      }
+
+      // 이모티콘 실시간 시각 효과
+      function getEmojiAnimClass(emoji) {
+        if (emoji === "😜") return "anim-wiggle";
+        if (emoji === "⏰") return "anim-alarm";
+        if (emoji === "🔥") return "anim-pulse";
+        return "anim-bounce";
+      }
+
+      function triggerEmojiEffect(emoji, senderName, senderColor, isMe) {
+        const existing = reactionLayer.querySelectorAll(".reaction-toast");
+        if (existing.length >= 3) existing[0].remove();
+
+        const toast = document.createElement("div");
+        toast.className = "reaction-toast " + (isMe ? "from-me" : "from-opp");
+        const dot = document.createElement("span");
+        dot.className = "r-dot " + (senderColor === BLACK ? "black" : "white");
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = senderName;
+        const emojiSpan = document.createElement("span");
+        emojiSpan.className = "r-emoji " + getEmojiAnimClass(emoji);
+        emojiSpan.textContent = emoji;
+
+        toast.append(dot, nameSpan, emojiSpan);
+        reactionLayer.appendChild(toast);
+        setTimeout(() => toast.remove(), 2150);
+
+        const baseY = isMe ? 78 : 22;
+        for (let i = 0; i < 5; i++) {
+          const spark = document.createElement("div");
+          spark.className = "reaction-float";
+          spark.textContent = emoji;
+          spark.style.left = `${35 + Math.random() * 30}%`;
+          spark.style.top = `${baseY + (Math.random() - 0.5) * 6}%`;
+          spark.style.setProperty("--dx", `${((Math.random() - 0.5) * 140).toFixed(0)}px`);
+          spark.style.setProperty("--rot", `${((Math.random() - 0.5) * 28).toFixed(0)}deg`);
+          spark.style.setProperty("--rot2", `${((Math.random() - 0.5) * 48).toFixed(0)}deg`);
+          spark.style.animationDelay = `${i * 70}ms`;
+          reactionLayer.appendChild(spark);
+          setTimeout(() => spark.remove(), 1800);
+        }
+        if (soundEnabled) playReactionSound(emoji);
+      }
+
+      // 닉네임 수정 모달
+      function openNicknameModal(targetSide) {
+        const isLocal = state.mode === "local";
+        const currentName = isLocal
+          ? (targetSide === BLACK ? state.localBlackNick : state.localWhiteNick)
+          : (state.myNick || "나");
+        const title = isLocal ? (targetSide === BLACK ? "흑돌 닉네임 수정" : "백돌 닉네임 수정") : "내 닉네임 수정";
+
+        showModal(title, "새 닉네임을 입력하세요 (최대 14자).", [
+          { label: "취소", className: "btn-secondary" },
+          {
+            label: "변경", className: "btn-primary",
+            onClick: () => {
+              const newNick = modalInput.value.trim();
+              if (!newNick) { showToast("닉네임을 1글자 이상 입력해 주세요."); return; }
+              if (isLocal) {
+                if (targetSide === BLACK) state.localBlackNick = newNick; else state.localWhiteNick = newNick;
+                updateUI();
+                if (victoryBackdrop.classList.contains("show")) showVictoryModal();
+              } else {
+                const prev = state.myNick;
+                state.myNick = newNick; nickInput.value = newNick;
+                localStorage.setItem("omok_nick", newNick);
+                updateUI();
+                if (victoryBackdrop.classList.contains("show")) showVictoryModal();
+                if (state.connected) {
+                  publishToPeer({ type: "nick_change", nickname: newNick });
+                  if (prev !== newNick) appendChat("", `내 닉네임을 '${newNick}'(으)로 변경했습니다.`, "sys");
+                }
+              }
+              showToast("닉네임이 변경되었습니다.");
+            },
+          },
+        ], { value: currentName, placeholder: "새 닉네임 입력" });
+      }
+      editBlackBtn.addEventListener("click", () => openNicknameModal(BLACK));
+      editWhiteBtn.addEventListener("click", () => openNicknameModal(WHITE));
+
+      // 꽃가루 & 승리창
+      let confettiParticles = [], confettiEndTime = 0;
+      function stopConfetti() {
+        if (confettiRafId) { cancelAnimationFrame(confettiRafId); confettiRafId = null; }
         confettiParticles = [];
         confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
       }
@@ -1131,140 +718,85 @@
       function launchConfetti() {
         stopConfetti();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        confettiCanvas.width = Math.round(w * dpr);
-        confettiCanvas.height = Math.round(h * dpr);
+        const w = window.innerWidth, h = window.innerHeight;
+        confettiCanvas.width = Math.round(w * dpr); confettiCanvas.height = Math.round(h * dpr);
         confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const colors = ["#fbbf24", "#f59e0b", "#fef3c7", "#34d399", "#fb7185", "#60a5fa"];
-        confettiParticles = [];
-        for (let i = 0; i < 95; i++) {
+        confettiParticles = Array.from({ length: 95 }, (_, i) => {
           const fromLeft = i % 2 === 0;
-          const startX = fromLeft ? w * 0.18 + Math.random() * (w * 0.22) : w * 0.6 + Math.random() * (w * 0.22);
-          const startY = h * 0.45 + (Math.random() - 0.5) * 80;
           const angle = (fromLeft ? -Math.PI * 0.35 : -Math.PI * 0.65) + (Math.random() - 0.5) * 0.75;
           const speed = 5 + Math.random() * 9.5;
-          confettiParticles.push({
-            x: startX,
-            y: startY,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 2,
-            size: 5 + Math.random() * 6,
-            color: colors[i % colors.length],
-            rot: Math.random() * Math.PI * 2,
-            vRot: (Math.random() - 0.5) * 0.24,
-            isCircle: i % 5 === 0,
-            alpha: 1,
-          });
-        }
+          return {
+            x: (fromLeft ? w * 0.18 : w * 0.6) + Math.random() * (w * 0.22),
+            y: h * 0.45 + (Math.random() - 0.5) * 80,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+            size: 5 + Math.random() * 6, color: colors[i % colors.length],
+            rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.24,
+            isCircle: i % 5 === 0, alpha: 1,
+          };
+        });
         confettiEndTime = performance.now() + 3300;
 
         const tick = (now) => {
           confettiCtx.clearRect(0, 0, w, h);
           const fadeOut = now > confettiEndTime - 800;
           let alive = 0;
-
           for (const p of confettiParticles) {
-            p.vy += 0.22;
-            p.vx *= 0.99;
-            p.x += p.vx;
-            p.y += p.vy;
-            p.rot += p.vRot;
+            p.vy += 0.22; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vRot;
             if (fadeOut) p.alpha = Math.max(0, p.alpha - 0.025);
             if (p.alpha <= 0 || p.y > h + 40) continue;
             alive++;
-
-            confettiCtx.save();
-            confettiCtx.globalAlpha = p.alpha;
-            confettiCtx.translate(p.x, p.y);
-            confettiCtx.rotate(p.rot);
-            confettiCtx.fillStyle = p.color;
-            if (p.isCircle) {
-              confettiCtx.beginPath();
-              confettiCtx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
-              confettiCtx.fill();
-            } else {
-              confettiCtx.fillRect(-p.size * 0.5, -p.size * 0.28, p.size, p.size * 0.56);
-            }
+            confettiCtx.save(); confettiCtx.globalAlpha = p.alpha;
+            confettiCtx.translate(p.x, p.y); confettiCtx.rotate(p.rot); confettiCtx.fillStyle = p.color;
+            if (p.isCircle) { confettiCtx.beginPath(); confettiCtx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2); confettiCtx.fill(); }
+            else confettiCtx.fillRect(-p.size * 0.5, -p.size * 0.28, p.size, p.size * 0.56);
             confettiCtx.restore();
           }
-
-          if (alive > 0 && now < confettiEndTime) {
-            confettiRafId = requestAnimationFrame(tick);
-          } else {
-            stopConfetti();
-          }
+          if (alive > 0 && now < confettiEndTime) confettiRafId = requestAnimationFrame(tick);
+          else stopConfetti();
         };
         confettiRafId = requestAnimationFrame(tick);
       }
 
-      // ============================
-      // 승리 / 결과 모달 제어
-      // ============================
       function getPlayerNames() {
-        if (state.mode === "local") {
-          return { black: "플레이어 1", white: "플레이어 2" };
-        }
-        const myLabel = state.myNick || "나";
-        const oppLabel = state.oppNick || "상대방";
-        return state.myColor === BLACK
-          ? { black: myLabel, white: oppLabel }
-          : { black: oppLabel, white: myLabel };
+        if (state.mode === "local") return { black: state.localBlackNick, white: state.localWhiteNick };
+        const myLabel = state.myNick || "나", oppLabel = state.oppNick || "상대방";
+        return state.myColor === BLACK ? { black: myLabel, white: oppLabel } : { black: oppLabel, white: myLabel };
       }
 
       function showVictoryModal(reasonText = "") {
         clearTimeout(victoryTimer);
         if (state.winner === 0) return;
-
         const names = getPlayerNames();
-        vBlackName.textContent = names.black;
-        vWhiteName.textContent = names.white;
+        vBlackName.textContent = names.black; vWhiteName.textContent = names.white;
         vBlackSide.classList.toggle("winner", state.winner === BLACK);
         vWhiteSide.classList.toggle("winner", state.winner === WHITE);
-
         vMoves.textContent = `${state.moves.length}수`;
         vRule.textContent = state.rule === "renju" ? "렌주룰" : "일반룰";
-
         vRematchBtn.disabled = state.mode === "online" && !state.connected;
         vRematchBtn.textContent = state.rematchSent ? "⏳ 상대방 응답 대기 중..." : "🔄 다시 하기 (흑백 교대)";
 
-        let isCelebration = false;
-        let isDefeat = false;
-
+        let isCelebration = false, isDefeat = false;
         if (state.winner === "draw") {
-          vEmblem.textContent = "🤝";
-          vKicker.textContent = "DRAW GAME";
-          vTitle.textContent = "치열한 무승부!";
+          vEmblem.textContent = "🤝"; vKicker.textContent = "DRAW GAME"; vTitle.textContent = "치열한 무승부!";
           vSub.textContent = "바둑판이 가득 찰 때까지 승부를 가리지 못했습니다.";
         } else {
           const winColorName = state.winner === BLACK ? "흑돌" : "백돌";
           const winPlayerName = state.winner === BLACK ? names.black : names.white;
-
           if (state.mode === "online") {
-            const iWon = state.winner === state.myColor;
-            if (iWon) {
-              isCelebration = true;
-              vEmblem.textContent = "🏆";
-              vKicker.textContent = "VICTORY";
-              vTitle.textContent = "승리했습니다!";
-              vSub.textContent = reasonText || `짜릿한 ${winColorName} 승리! 커피 한 잔 획득 ☕`;
+            if (state.winner === state.myColor) {
+              isCelebration = true; vEmblem.textContent = "🏆"; vKicker.textContent = "VICTORY";
+              vTitle.textContent = "승리했습니다!"; vSub.textContent = reasonText || `짜릿한 ${winColorName} 승리! 커피 한 잔 획득 ☕`;
             } else {
-              isDefeat = true;
-              vEmblem.textContent = "☕";
-              vKicker.textContent = "DEFEAT";
-              vTitle.textContent = "아쉽게 패배...";
-              vSub.textContent = reasonText || `${winPlayerName}(${winColorName})님의 승리! 다음 판에 설욕하세요.`;
+              isDefeat = true; vEmblem.textContent = "☕"; vKicker.textContent = "DEFEAT";
+              vTitle.textContent = "아쉽게 패배..."; vSub.textContent = reasonText || `${winPlayerName}(${winColorName})님의 승리! 다음 판에 설욕하세요.`;
             }
           } else {
-            isCelebration = true;
-            vEmblem.textContent = "🏆";
-            vKicker.textContent = "WINNER";
-            vTitle.textContent = `${winPlayerName} 승리!`;
-            vSub.textContent = reasonText || `${winColorName}의 완승입니다! 커피 한 잔 가시죠 ☕`;
+            isCelebration = true; vEmblem.textContent = "🏆"; vKicker.textContent = "WINNER";
+            vTitle.textContent = `${winPlayerName} 승리!`; vSub.textContent = reasonText || `${winColorName}의 완승입니다! 커피 한 잔 가시죠 ☕`;
           }
         }
-
         victoryBackdrop.classList.toggle("is-defeat", isDefeat);
         victoryBackdrop.classList.add("show");
         if (isCelebration) launchConfetti();
@@ -1272,11 +804,8 @@
 
       function scheduleVictoryModal(delayMs = 480, reasonText = "") {
         clearTimeout(victoryTimer);
-        victoryTimer = setTimeout(() => {
-          if (state.winner !== 0) showVictoryModal(reasonText);
-        }, delayMs);
+        victoryTimer = setTimeout(() => { if (state.winner !== 0) showVictoryModal(reasonText); }, delayMs);
       }
-
       function hideVictoryModal() {
         clearTimeout(victoryTimer);
         victoryBackdrop.classList.remove("show", "is-defeat");
@@ -1285,53 +814,26 @@
 
       vInspectBtn.addEventListener("click", hideVictoryModal);
       vRematchBtn.addEventListener("click", () => {
-        if (state.mode === "local") {
-          hideVictoryModal();
-          resetRound(true);
-          showToast("흑백을 교대해 새 판을 시작합니다!");
-        } else {
-          triggerRematch();
-          if (state.rematchSent) {
-            vRematchBtn.textContent = "⏳ 상대방 응답 대기 중...";
-            vRematchBtn.disabled = true;
-          }
-        }
+        if (state.mode === "local") { hideVictoryModal(); resetRound(true); showToast("흑백을 교대해 새 판을 시작합니다!"); }
+        else { triggerRematch(); if (state.rematchSent) { vRematchBtn.textContent = "⏳ 상대방 응답 대기 중..."; vRematchBtn.disabled = true; } }
       });
-      vLeaveBtn.addEventListener("click", () => {
-        hideVictoryModal();
-        leaveBtn.click();
-      });
+      vLeaveBtn.addEventListener("click", () => { hideVictoryModal(); leaveBtn.click(); });
 
-      // ============================
-      // 로비 라이브 데모 오목판 (1안)
-      // ============================
-      const heroDemoMoves = [
-        [3, 4, 1], [2, 3, 2], [2, 4, 1], [4, 4, 2],
-        [3, 5, 1], [3, 3, 2], [4, 6, 1], [2, 5, 2],
-        [1, 4, 1], [5, 7, 2], [2, 6, 1], [1, 5, 2]
-      ];
-      let heroStep = 0;
-      let heroLastTime = performance.now();
-      let heroAnim = null;
-
+      // 로비 라이브 데모 오목판
+      const heroDemoMoves = [[3,4,1],[2,3,2],[2,4,1],[4,4,2],[3,5,1],[3,3,2],[4,6,1],[2,5,2],[1,4,1],[5,7,2],[2,6,1],[1,5,2]];
+      let heroStep = 0, heroLastTime = performance.now(), heroAnim = null;
       function resizeHeroCanvas() {
-        const w = heroCanvas.clientWidth;
-        const h = heroCanvas.clientHeight;
+        const w = heroCanvas.clientWidth, h = heroCanvas.clientHeight;
         if (!w || !h) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        heroCanvas.width = Math.round(w * dpr);
-        heroCanvas.height = Math.round(h * dpr);
+        heroCanvas.width = Math.round(w * dpr); heroCanvas.height = Math.round(h * dpr);
         heroCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       new ResizeObserver(resizeHeroCanvas).observe(heroCanvas);
 
       function renderHero(now) {
-        if (state.mode !== "lobby") {
-          heroRafId = null;
-          return;
-        }
-        const w = heroCanvas.clientWidth;
-        const h = heroCanvas.clientHeight;
+        if (state.mode !== "lobby") { heroRafId = null; return; }
+        const w = heroCanvas.clientWidth, h = heroCanvas.clientHeight;
         if (w && h) {
           if (now - heroLastTime > 850) {
             heroLastTime = now;
@@ -1339,263 +841,139 @@
               const m = heroDemoMoves[heroStep];
               heroAnim = { r: m[0], c: m[1], color: m[2], start: now, duration: 240 };
               heroStep++;
-            } else {
-              heroStep = 0;
-              heroAnim = null;
-            }
+            } else { heroStep = 0; heroAnim = null; }
           }
-
           const bg = heroCtx.createLinearGradient(0, 0, w, h);
-          bg.addColorStop(0, "#8f6132");
-          bg.addColorStop(0.5, "#744c24");
-          bg.addColorStop(1, "#523315");
-          heroCtx.fillStyle = bg;
-          heroCtx.fillRect(0, 0, w, h);
+          bg.addColorStop(0, "#8f6132"); bg.addColorStop(0.5, "#744c24"); bg.addColorStop(1, "#523315");
+          heroCtx.fillStyle = bg; heroCtx.fillRect(0, 0, w, h);
 
           heroCtx.save();
-          heroCtx.translate(w * 0.52, h * 0.45);
-          heroCtx.rotate(-0.1);
-          heroCtx.translate(-w * 0.52, -h * 0.45);
-
-          const cell = Math.max(36, w / 9.2);
-          const startX = (w - cell * 8) / 2;
-          const startY = (h - cell * 5) / 2 - 12;
-
-          heroCtx.strokeStyle = "rgba(35, 18, 5, 0.42)";
-          heroCtx.lineWidth = 1.1;
-          for (let r = -1; r <= 7; r++) {
-            const y = startY + r * cell;
-            heroCtx.beginPath();
-            heroCtx.moveTo(startX - cell * 2, y);
-            heroCtx.lineTo(startX + cell * 10, y);
-            heroCtx.stroke();
-          }
-          for (let c = -2; c <= 10; c++) {
-            const x = startX + c * cell;
-            heroCtx.beginPath();
-            heroCtx.moveTo(x, startY - cell * 2);
-            heroCtx.lineTo(x, startY + cell * 8);
-            heroCtx.stroke();
-          }
-
+          heroCtx.translate(w * 0.52, h * 0.45); heroCtx.rotate(-0.1); heroCtx.translate(-w * 0.52, -h * 0.45);
+          const cell = Math.max(36, w / 9.2), startX = (w - cell * 8) / 2, startY = (h - cell * 5) / 2 - 12;
+          heroCtx.strokeStyle = "rgba(35, 18, 5, 0.42)"; heroCtx.lineWidth = 1.1;
+          for (let r = -1; r <= 7; r++) { heroCtx.beginPath(); heroCtx.moveTo(startX - cell * 2, startY + r * cell); heroCtx.lineTo(startX + cell * 10, startY + r * cell); heroCtx.stroke(); }
+          for (let c = -2; c <= 10; c++) { heroCtx.beginPath(); heroCtx.moveTo(startX + c * cell, startY - cell * 2); heroCtx.lineTo(startX + c * cell, startY + cell * 8); heroCtx.stroke(); }
           heroCtx.fillStyle = "rgba(35, 18, 5, 0.55)";
-          [[2, 2], [2, 6], [4, 4]].forEach(([sr, sc]) => {
-            heroCtx.beginPath();
-            heroCtx.arc(startX + sc * cell, startY + sr * cell, 2.8, 0, Math.PI * 2);
-            heroCtx.fill();
-          });
+          [[2, 2], [2, 6], [4, 4]].forEach(([sr, sc]) => { heroCtx.beginPath(); heroCtx.arc(startX + sc * cell, startY + sr * cell, 2.8, 0, Math.PI * 2); heroCtx.fill(); });
 
           const radius = cell * 0.41;
           for (let i = 0; i < heroStep; i++) {
-            const [mr, mc, mColor] = heroDemoMoves[i];
-            const px = startX + mc * cell;
-            const py = startY + mr * cell;
-
+            const [mr, mc, mColor] = heroDemoMoves[i], px = startX + mc * cell, py = startY + mr * cell;
             if (heroAnim && i === heroStep - 1 && now - heroAnim.start < heroAnim.duration) {
-              const t = (now - heroAnim.start) / heroAnim.duration;
-              const ease = 1 - Math.pow(1 - t, 3);
-              const scale = 1.3 - 0.3 * ease;
-              const dy = -(1 - ease) * 8;
-
-              heroCtx.save();
-              heroCtx.strokeStyle = `rgba(254, 243, 199, ${(1 - t) * 0.6})`;
-              heroCtx.lineWidth = 1.5;
-              heroCtx.beginPath();
-              heroCtx.arc(px, py, radius * (0.9 + t * 1.1), 0, Math.PI * 2);
-              heroCtx.stroke();
-              heroCtx.restore();
-
-              drawStoneTo(heroCtx, px, py + dy, radius * scale, mColor, 0.5 + 0.5 * ease, 1 + (1 - ease) * 1.4);
-            } else {
-              drawStoneTo(heroCtx, px, py, radius, mColor, 1, 1);
-            }
+              const t = (now - heroAnim.start) / heroAnim.duration, ease = 1 - Math.pow(1 - t, 3);
+              heroCtx.save(); heroCtx.strokeStyle = `rgba(254, 243, 199, ${(1 - t) * 0.6})`; heroCtx.lineWidth = 1.5;
+              heroCtx.beginPath(); heroCtx.arc(px, py, radius * (0.9 + t * 1.1), 0, Math.PI * 2); heroCtx.stroke(); heroCtx.restore();
+              drawStoneTo(heroCtx, px, py - (1 - ease) * 8, radius * (1.3 - 0.3 * ease), mColor, 0.5 + 0.5 * ease, 1 + (1 - ease) * 1.4);
+            } else drawStoneTo(heroCtx, px, py, radius, mColor, 1, 1);
           }
-
           heroCtx.restore();
         }
         heroRafId = requestAnimationFrame(renderHero);
       }
+      function startHeroAnim() { if (!heroRafId) { resizeHeroCanvas(); heroLastTime = performance.now(); heroRafId = requestAnimationFrame(renderHero); } }
+      function stopHeroAnim() { if (heroRafId) { cancelAnimationFrame(heroRafId); heroRafId = null; } }
 
-      function startHeroAnim() {
-        if (heroRafId) return;
-        resizeHeroCanvas();
-        heroLastTime = performance.now();
-        heroRafId = requestAnimationFrame(renderHero);
-      }
-
-      function stopHeroAnim() {
-        if (heroRafId) {
-          cancelAnimationFrame(heroRafId);
-          heroRafId = null;
-        }
-      }
-
-      // ============================
-      // 공통 유틸리티
-      // ============================
-      function createEmptyBoard() {
-        return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
-      }
-      function createEmptyBoolBoard() {
-        return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(false));
-      }
+      // 유틸 & 오디오
+      function createEmptyBoard() { return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY)); }
+      function createEmptyBoolBoard() { return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(false)); }
       function randomCode(len = 7) {
         const chars = "abcdefghijkmnpqrstuvwxyz23456789";
-        let out = "";
-        for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        let out = ""; for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
         return out;
       }
-
       let toastTimer = null;
-      function showToast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
-      }
+      function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500); }
+      function setConnStatus(status, text) { connBadge.className = "badge" + (status ? " " + status : ""); connText.textContent = text; }
 
-      function setConnStatus(status, text) {
-        connBadge.className = "badge" + (status ? " " + status : "");
-        connText.textContent = text;
-      }
-
-      function showModal(title, desc, buttons) {
-        modalTitle.textContent = title;
-        modalDesc.textContent = desc;
-        modalBtns.innerHTML = "";
+      function showModal(title, desc, buttons, inputOpts = null) {
+        modalTitle.textContent = title; modalDesc.textContent = desc; modalBtns.innerHTML = "";
+        if (inputOpts) {
+          modalInput.style.display = "block"; modalInput.value = inputOpts.value || ""; modalInput.placeholder = inputOpts.placeholder || "";
+        } else { modalInput.style.display = "none"; modalInput.onkeydown = null; }
         buttons.forEach((b) => {
-          const btn = document.createElement("button");
-          btn.textContent = b.label;
-          btn.className = b.className || "btn-primary";
-          btn.onclick = () => {
-            hideModal();
-            if (b.onClick) b.onClick();
-          };
+          const btn = document.createElement("button"); btn.textContent = b.label; btn.className = b.className || "btn-primary";
+          btn.onclick = () => { hideModal(); if (b.onClick) b.onClick(); };
           modalBtns.appendChild(btn);
         });
+        if (inputOpts && buttons.length > 0) {
+          const confirmBtn = modalBtns.lastElementChild;
+          modalInput.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); confirmBtn.click(); } };
+        }
         modalBackdrop.classList.add("show");
+        if (inputOpts) setTimeout(() => { modalInput.focus(); modalInput.select(); }, 30);
       }
       function hideModal() { modalBackdrop.classList.remove("show"); }
 
       function ensureAudio() {
         if (!soundEnabled) return null;
-        if (!audioCtx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (Ctx) audioCtx = new Ctx();
-        }
+        if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
         if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
         return audioCtx;
       }
-
-      function playStoneSound() {
-        const ac = ensureAudio();
-        if (!ac) return;
-        const now = ac.currentTime;
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(260, now);
-        osc.frequency.exponentialRampToValueAtTime(75, now + 0.06);
-        gain.gain.setValueAtTime(0.45, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        osc.start(now);
-        osc.stop(now + 0.07);
-
-        const bufSize = Math.floor(ac.sampleRate * 0.025);
-        const buffer = ac.createBuffer(1, bufSize, ac.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
-        const noise = ac.createBufferSource();
-        noise.buffer = buffer;
-        const filter = ac.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.value = 1400;
-        const nGain = ac.createGain();
-        nGain.gain.setValueAtTime(0.28, now);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
-        noise.connect(filter);
-        filter.connect(nGain);
-        nGain.connect(ac.destination);
-        noise.start(now);
+      function playTone(type, f1, f2, dur, vol) {
+        const ac = ensureAudio(); if (!ac) return;
+        const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(f1, now);
+        if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+        gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + dur + 0.01);
       }
-
+      function playStoneSound() {
+        const ac = ensureAudio(); if (!ac) return;
+        playTone("triangle", 260, 75, 0.065, 0.45);
+        const now = ac.currentTime, bufSize = Math.floor(ac.sampleRate * 0.025), buffer = ac.createBuffer(1, bufSize, ac.sampleRate), data = buffer.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
+        const noise = ac.createBufferSource(); noise.buffer = buffer;
+        const filter = ac.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = 1400;
+        const nGain = ac.createGain(); nGain.gain.setValueAtTime(0.28, now); nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+        noise.connect(filter); filter.connect(nGain); nGain.connect(ac.destination); noise.start(now);
+      }
+      function playTickSound(isFinal) { playTone("sine", isFinal ? 980 : 720, isFinal ? 980 : 720, 0.08, 0.08); }
+      function playReactionSound(emoji) { playTone(emoji === "⏰" ? "triangle" : "sine", emoji === "⏰" ? 880 : 540, emoji === "⏰" ? 660 : 790, 0.12, 0.09); }
       function playWinSound() {
-        const ac = ensureAudio();
-        if (!ac) return;
+        const ac = ensureAudio(); if (!ac) return;
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          const t = ac.currentTime + idx * 0.09;
-          const osc = ac.createOscillator();
-          const gain = ac.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, t);
-          gain.gain.setValueAtTime(0.16, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-          osc.connect(gain);
-          gain.connect(ac.destination);
-          osc.start(t);
-          osc.stop(t + 0.36);
+          const t = ac.currentTime + idx * 0.09, osc = ac.createOscillator(), gain = ac.createGain();
+          osc.type = "sine"; osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.16, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain); gain.connect(ac.destination); osc.start(t); osc.stop(t + 0.36);
         });
       }
 
-      soundBtn.addEventListener("click", () => {
-        soundEnabled = !soundEnabled;
-        soundBtn.textContent = soundEnabled ? "🔊 소리" : "🔇 음소거";
-        if (soundEnabled) ensureAudio();
-      });
-
+      soundBtn.addEventListener("click", () => { soundEnabled = !soundEnabled; soundBtn.textContent = soundEnabled ? "🔊 소리" : "🔇 음소거"; if (soundEnabled) ensureAudio(); });
       document.querySelectorAll(".rule-option").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll(".rule-option").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          state.rule = btn.dataset.rule;
+          btn.classList.add("active"); state.rule = btn.dataset.rule;
         });
       });
 
-      // ============================
-      // 오목 & 렌주룰 판별 엔진
-      // ============================
-      function inBounds(r, c) {
-        return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
-      }
-
+      // 오목 & 렌주룰 엔진
+      function inBounds(r, c) { return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE; }
       function getWinningLine(board, r, c, color, allowOverline) {
         for (const [dr, dc] of DIRS) {
           const line = [[r, c]];
-          let nr = r + dr, nc = c + dc;
-          while (inBounds(nr, nc) && board[nr][nc] === color) { line.push([nr, nc]); nr += dr; nc += dc; }
-          nr = r - dr; nc = c - dc;
-          while (inBounds(nr, nc) && board[nr][nc] === color) { line.unshift([nr, nc]); nr -= dr; nc -= dc; }
+          for (let s of [1, -1]) {
+            let nr = r + dr * s, nc = c + dc * s;
+            while (inBounds(nr, nc) && board[nr][nc] === color) {
+              s === 1 ? line.push([nr, nc]) : line.unshift([nr, nc]);
+              nr += dr * s; nc += dc * s;
+            }
+          }
           if (allowOverline ? line.length >= 5 : line.length === 5) return line;
         }
         return null;
       }
-
-      function isOverlineMove(board, r, c) {
-        for (const [dr, dc] of DIRS) {
-          let count = 1;
-          let nr = r + dr, nc = c + dc;
-          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr += dr; nc += dc; }
-          nr = r - dr; nc = c - dc;
-          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr -= dr; nc -= dc; }
-          if (count >= 6) return true;
+      function countLineDir(board, r, c, dr, dc) {
+        let count = 1;
+        for (let s of [1, -1]) {
+          let nr = r + dr * s, nc = c + dc * s;
+          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr += dr * s; nc += dc * s; }
         }
-        return false;
+        return count;
       }
-
-      function isExactFiveMove(board, r, c) {
-        for (const [dr, dc] of DIRS) {
-          let count = 1;
-          let nr = r + dr, nc = c + dc;
-          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr += dr; nc += dc; }
-          nr = r - dr; nc = c - dc;
-          while (inBounds(nr, nc) && board[nr][nc] === BLACK) { count++; nr -= dr; nc -= dc; }
-          if (count === 5) return true;
-        }
-        return false;
-      }
-
+      function isOverlineMove(board, r, c) { return DIRS.some(([dr, dc]) => countLineDir(board, r, c, dr, dc) >= 6); }
+      function isExactFiveMove(board, r, c) { return DIRS.some(([dr, dc]) => countLineDir(board, r, c, dr, dc) === 5); }
       function getLineSlice(board, r, c, dr, dc) {
         const arr = [];
         for (let i = -5; i <= 5; i++) {
@@ -1604,7 +982,6 @@
         }
         return arr;
       }
-
       function getFourKeysOnSlice(slice) {
         const keys = new Set();
         for (let k = 0; k < slice.length; k++) {
@@ -1614,39 +991,33 @@
           while (l - 1 >= 0 && slice[l - 1] === BLACK) l--;
           while (h + 1 < slice.length && slice[h + 1] === BLACK) h++;
           if (h - l + 1 === 5 && l <= 5 && 5 <= h) {
-            const existing = [];
-            for (let p = l; p <= h; p++) if (p !== k) existing.push(p);
+            const existing = []; for (let p = l; p <= h; p++) if (p !== k) existing.push(p);
             keys.add(existing.join(","));
           }
           slice[k] = EMPTY;
         }
         return keys;
       }
-
       function isForbiddenInternal(board, r, c, depth) {
         if (board[r][c] !== EMPTY) return false;
         board[r][c] = BLACK;
         try {
           if (isExactFiveMove(board, r, c)) return false;
           if (isOverlineMove(board, r, c)) return true;
-
           let fours = 0, threes = 0;
           for (const [dr, dc] of DIRS) {
             const slice = getLineSlice(board, r, c, dr, dc);
             const fourKeys = getFourKeysOnSlice(slice);
             fours += fourKeys.size;
             if (fours >= 2) return true;
-
             if (fourKeys.size === 0 && depth < 3) {
               let foundOpenThree = false;
               for (let step = -4; step <= 4; step++) {
                 if (step === 0) continue;
                 const nr = r + step * dr, nc = c + step * dc;
                 if (!inBounds(nr, nc) || board[nr][nc] !== EMPTY) continue;
-
                 board[nr][nc] = BLACK;
-                const extSlice = getLineSlice(board, nr, nc, dr, dc);
-                const rIdx = 5 - step;
+                const extSlice = getLineSlice(board, nr, nc, dr, dc), rIdx = 5 - step;
                 let makesOpenFourWithR = false;
                 if (rIdx >= 0 && rIdx < extSlice.length) {
                   const counts = new Map();
@@ -1657,251 +1028,126 @@
                     while (l - 1 >= 0 && extSlice[l - 1] === BLACK) l--;
                     while (h + 1 < extSlice.length && extSlice[h + 1] === BLACK) h++;
                     if (h - l + 1 === 5 && l <= 5 && 5 <= h && l <= rIdx && rIdx <= h) {
-                      const existing = [];
-                      for (let p = l; p <= h; p++) if (p !== k) existing.push(p);
-                      const key = existing.join(",");
-                      counts.set(key, (counts.get(key) || 0) + 1);
+                      const existing = []; for (let p = l; p <= h; p++) if (p !== k) existing.push(p);
+                      const key = existing.join(","); counts.set(key, (counts.get(key) || 0) + 1);
                     }
                     extSlice[k] = EMPTY;
                   }
-                  for (const cnt of counts.values()) {
-                    if (cnt >= 2) { makesOpenFourWithR = true; break; }
-                  }
+                  for (const cnt of counts.values()) if (cnt >= 2) { makesOpenFourWithR = true; break; }
                 }
                 board[nr][nc] = EMPTY;
-
-                if (makesOpenFourWithR && !isForbiddenInternal(board, nr, nc, depth + 1)) {
-                  foundOpenThree = true;
-                  break;
-                }
+                if (makesOpenFourWithR && !isForbiddenInternal(board, nr, nc, depth + 1)) { foundOpenThree = true; break; }
               }
               if (foundOpenThree) threes++;
               if (threes >= 2) return true;
             }
           }
           return fours >= 2 || threes >= 2;
-        } finally {
-          board[r][c] = EMPTY;
-        }
+        } finally { board[r][c] = EMPTY; }
       }
-
       function computeForbiddenMap() {
         const map = createEmptyBoolBoard();
-        if (state.rule !== "renju" || state.winner !== 0 || state.turn !== BLACK) {
-          state.forbidden = map;
-          return;
-        }
-        for (let r = 0; r < BOARD_SIZE; r++) {
-          for (let c = 0; c < BOARD_SIZE; c++) {
-            if (state.board[r][c] === EMPTY) map[r][c] = isForbiddenInternal(state.board, r, c, 0);
-          }
-        }
+        if (state.rule !== "renju" || state.winner !== 0 || state.turn !== BLACK) { state.forbidden = map; return; }
+        for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) if (state.board[r][c] === EMPTY) map[r][c] = isForbiddenInternal(state.board, r, c, 0);
         state.forbidden = map;
       }
 
-      // ============================
-      // 대국 오목판 & 착수 애니메이션
-      // ============================
+      // 캔버스 렌더링 & 착수 애니메이션
       let boardMetrics = { size: 500, pad: 24, cell: 32 };
-
-      function stopAnimLoop() {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-        state.anim = null;
-        state.winAnim = null;
-      }
-
+      function stopAnimLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } state.anim = null; state.winAnim = null; }
       function startAnimLoop() {
         if (rafId) return;
         const step = (now) => {
           let active = false;
-          if (state.anim) {
-            if (now - state.anim.start < state.anim.duration) active = true;
-            else state.anim = null;
-          }
-          if (state.winAnim) {
-            if (now - state.winAnim.start < state.winAnim.duration) active = true;
-            else state.winAnim = null;
-          }
+          if (state.anim) { if (now - state.anim.start < state.anim.duration) active = true; else state.anim = null; }
+          if (state.winAnim) { if (now - state.winAnim.start < state.winAnim.duration) active = true; else state.winAnim = null; }
           drawBoard(now);
-          if (active) {
-            rafId = requestAnimationFrame(step);
-          } else {
-            rafId = null;
-          }
+          if (active) rafId = requestAnimationFrame(step); else rafId = null;
         };
         rafId = requestAnimationFrame(step);
       }
-
       function resizeCanvas() {
-        const wrap = canvas.parentElement;
-        const cssSize = wrap.clientWidth;
+        const wrap = canvas.parentElement, cssSize = wrap.clientWidth;
         if (!cssSize) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-        canvas.width = Math.round(cssSize * dpr);
-        canvas.height = Math.round(cssSize * dpr);
+        canvas.width = Math.round(cssSize * dpr); canvas.height = Math.round(cssSize * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const pad = Math.max(18, cssSize * 0.055);
-        const cell = (cssSize - pad * 2) / (BOARD_SIZE - 1);
-        boardMetrics = { size: cssSize, pad, cell };
-        drawBoard();
+        const pad = Math.max(18, cssSize * 0.055), cell = (cssSize - pad * 2) / (BOARD_SIZE - 1);
+        boardMetrics = { size: cssSize, pad, cell }; drawBoard();
       }
       new ResizeObserver(() => resizeCanvas()).observe(canvas.parentElement);
 
       function drawStoneTo(targetCtx, x, y, r, color, alpha = 1, shadowScale = 1) {
-        targetCtx.save();
-        targetCtx.globalAlpha = alpha;
-        targetCtx.shadowColor = "rgba(0, 0, 0, 0.44)";
-        targetCtx.shadowBlur = r * 0.35 * shadowScale;
-        targetCtx.shadowOffsetX = r * 0.12 * shadowScale;
-        targetCtx.shadowOffsetY = r * 0.18 * shadowScale;
-
+        targetCtx.save(); targetCtx.globalAlpha = alpha;
+        targetCtx.shadowColor = "rgba(0, 0, 0, 0.44)"; targetCtx.shadowBlur = r * 0.35 * shadowScale;
+        targetCtx.shadowOffsetX = r * 0.12 * shadowScale; targetCtx.shadowOffsetY = r * 0.18 * shadowScale;
         const grad = targetCtx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
-        if (color === BLACK) {
-          grad.addColorStop(0, "#5c5c5c");
-          grad.addColorStop(0.35, "#232323");
-          grad.addColorStop(1, "#070707");
-        } else {
-          grad.addColorStop(0, "#ffffff");
-          grad.addColorStop(0.65, "#ebedf0");
-          grad.addColorStop(1, "#c5cad3");
-        }
-        targetCtx.fillStyle = grad;
-        targetCtx.beginPath();
-        targetCtx.arc(x, y, r, 0, Math.PI * 2);
-        targetCtx.fill();
+        if (color === BLACK) { grad.addColorStop(0, "#5c5c5c"); grad.addColorStop(0.35, "#232323"); grad.addColorStop(1, "#070707"); }
+        else { grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.65, "#ebedf0"); grad.addColorStop(1, "#c5cad3"); }
+        targetCtx.fillStyle = grad; targetCtx.beginPath(); targetCtx.arc(x, y, r, 0, Math.PI * 2); targetCtx.fill();
         targetCtx.restore();
       }
 
       function drawBoard(now = performance.now()) {
-        const { size, pad, cell } = boardMetrics;
-        if (!size) return;
-
+        const { size, pad, cell } = boardMetrics; if (!size) return;
         const bgGrad = ctx.createLinearGradient(0, 0, size, size);
-        bgGrad.addColorStop(0, "#e3b963");
-        bgGrad.addColorStop(0.5, "#d8aa50");
-        bgGrad.addColorStop(1, "#cca045");
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, size, size);
+        bgGrad.addColorStop(0, "#e3b963"); bgGrad.addColorStop(0.5, "#d8aa50"); bgGrad.addColorStop(1, "#cca045");
+        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, size, size);
 
-        ctx.strokeStyle = "rgba(120, 75, 18, 0.06)";
-        ctx.lineWidth = 1;
-        for (let y = 6; y < size; y += 11) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.bezierCurveTo(size * 0.35, y + 3, size * 0.7, y - 3, size, y);
-          ctx.stroke();
-        }
-
-        ctx.strokeStyle = "#3a2810";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(120, 75, 18, 0.06)"; ctx.lineWidth = 1;
+        for (let y = 6; y < size; y += 11) { ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(size * 0.35, y + 3, size * 0.7, y - 3, size, y); ctx.stroke(); }
+        ctx.strokeStyle = "#3a2810"; ctx.lineWidth = 1;
         for (let i = 0; i < BOARD_SIZE; i++) {
           const pos = pad + i * cell;
           ctx.beginPath(); ctx.moveTo(pad, pos); ctx.lineTo(pad + (BOARD_SIZE - 1) * cell, pos); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(pos, pad); ctx.lineTo(pos, pad + (BOARD_SIZE - 1) * cell); ctx.stroke();
         }
-
         const fontSize = Math.max(9, Math.round(cell * 0.3));
-        ctx.fillStyle = "rgba(58, 40, 16, 0.72)";
-        ctx.font = `600 ${fontSize}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(58, 40, 16, 0.72)"; ctx.font = `600 ${fontSize}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         for (let i = 0; i < BOARD_SIZE; i++) {
           const pos = pad + i * cell;
           ctx.fillText(String.fromCharCode(65 + i), pos, pad * 0.45);
           ctx.fillText(String(BOARD_SIZE - i), pad * 0.44, pos);
         }
-
-        const stars = [3, 7, 11];
         ctx.fillStyle = "#2b1c09";
-        for (const sr of stars) {
-          for (const sc of stars) {
-            ctx.beginPath();
-            ctx.arc(pad + sc * cell, pad + sr * cell, Math.max(2.6, cell * 0.1), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
+        for (const sr of [3, 7, 11]) for (const sc of [3, 7, 11]) { ctx.beginPath(); ctx.arc(pad + sc * cell, pad + sr * cell, Math.max(2.6, cell * 0.1), 0, Math.PI * 2); ctx.fill(); }
 
         if (state.rule === "renju" && state.winner === 0 && state.turn === BLACK) {
-          const xSize = cell * 0.2;
-          ctx.strokeStyle = "rgba(220, 38, 38, 0.75)";
-          ctx.lineWidth = Math.max(1.6, cell * 0.065);
-          for (let r = 0; r < BOARD_SIZE; r++) {
-            for (let c = 0; c < BOARD_SIZE; c++) {
-              if (state.forbidden[r][c]) {
-                const cx = pad + c * cell, cy = pad + r * cell;
-                ctx.beginPath();
-                ctx.moveTo(cx - xSize, cy - xSize); ctx.lineTo(cx + xSize, cy + xSize);
-                ctx.moveTo(cx + xSize, cy - xSize); ctx.lineTo(cx - xSize, cy + xSize);
-                ctx.stroke();
-              }
-            }
+          const xSize = cell * 0.2; ctx.strokeStyle = "rgba(220, 38, 38, 0.75)"; ctx.lineWidth = Math.max(1.6, cell * 0.065);
+          for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) if (state.forbidden[r][c]) {
+            const cx = pad + c * cell, cy = pad + r * cell;
+            ctx.beginPath(); ctx.moveTo(cx - xSize, cy - xSize); ctx.lineTo(cx + xSize, cy + xSize);
+            ctx.moveTo(cx + xSize, cy - xSize); ctx.lineTo(cx - xSize, cy + xSize); ctx.stroke();
           }
         }
 
-        const radius = cell * 0.44;
-        const animTarget = state.anim;
-
-        for (let r = 0; r < BOARD_SIZE; r++) {
-          for (let c = 0; c < BOARD_SIZE; c++) {
-            if (state.board[r][c] === EMPTY) continue;
-            if (animTarget && animTarget.r === r && animTarget.c === c) continue;
-            drawStoneTo(ctx, pad + c * cell, pad + r * cell, radius, state.board[r][c], 1, 1);
-          }
+        const radius = cell * 0.44, animTarget = state.anim;
+        for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) {
+          if (state.board[r][c] === EMPTY || (animTarget && animTarget.r === r && animTarget.c === c)) continue;
+          drawStoneTo(ctx, pad + c * cell, pad + r * cell, radius, state.board[r][c], 1, 1);
         }
 
         if (animTarget && state.board[animTarget.r][animTarget.c] !== EMPTY) {
-          const t = Math.min(1, Math.max(0, (now - animTarget.start) / animTarget.duration));
-          const easeOut = 1 - Math.pow(1 - t, 3);
-          const scale = 1.32 - 0.32 * easeOut;
-          const dropOffset = -(1 - easeOut) * cell * 0.24;
-          const alpha = 0.5 + 0.5 * easeOut;
-          const shadowScale = 1 + (1 - easeOut) * 1.5;
-
-          const cx = pad + animTarget.c * cell;
-          const cy = pad + animTarget.r * cell;
-
-          const rippleR = radius * (0.9 + t * 1.15);
-          const rippleAlpha = (1 - t) * 0.7;
-          ctx.save();
-          ctx.strokeStyle = `rgba(255, 248, 225, ${rippleAlpha.toFixed(3)})`;
+          const t = Math.min(1, Math.max(0, (now - animTarget.start) / animTarget.duration)), easeOut = 1 - Math.pow(1 - t, 3);
+          const cx = pad + animTarget.c * cell, cy = pad + animTarget.r * cell;
+          ctx.save(); ctx.strokeStyle = `rgba(255, 248, 225, ${((1 - t) * 0.7).toFixed(3)})`;
           ctx.lineWidth = Math.max(1.4, cell * 0.065 * (1 - t * 0.5));
-          ctx.beginPath();
-          ctx.arc(cx, cy, rippleR, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-
-          drawStoneTo(ctx, cx, cy + dropOffset, radius * scale, animTarget.color, alpha, shadowScale);
+          ctx.beginPath(); ctx.arc(cx, cy, radius * (0.9 + t * 1.15), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          drawStoneTo(ctx, cx, cy - (1 - easeOut) * cell * 0.24, radius * (1.32 - 0.32 * easeOut), animTarget.color, 0.5 + 0.5 * easeOut, 1 + (1 - easeOut) * 1.5);
         }
 
         if (state.winLine.length > 0) {
           let prog = 1;
-          if (state.winAnim) {
-            prog = Math.min(1, Math.max(0, (now - state.winAnim.start) / state.winAnim.duration));
-            prog = 1 - Math.pow(1 - prog, 2);
-          }
-          ctx.save();
-          ctx.strokeStyle = "#ef4444";
-          ctx.lineWidth = Math.max(3, cell * 0.12);
-          ctx.lineCap = "round";
+          if (state.winAnim) { prog = Math.min(1, Math.max(0, (now - state.winAnim.start) / state.winAnim.duration)); prog = 1 - Math.pow(1 - prog, 2); }
+          ctx.save(); ctx.strokeStyle = "#ef4444"; ctx.lineWidth = Math.max(3, cell * 0.12); ctx.lineCap = "round";
           const first = state.winLine[0], last = state.winLine[state.winLine.length - 1];
-          const x1 = pad + first[1] * cell, y1 = pad + first[0] * cell;
-          const x2 = pad + last[1] * cell, y2 = pad + last[0] * cell;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x1 + (x2 - x1) * prog, y1 + (y2 - y1) * prog);
-          ctx.stroke();
-          ctx.restore();
+          const x1 = pad + first[1] * cell, y1 = pad + first[0] * cell, x2 = pad + last[1] * cell, y2 = pad + last[0] * cell;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * prog, y1 + (y2 - y1) * prog); ctx.stroke(); ctx.restore();
         } else if (state.moves.length > 0) {
           const lastMove = state.moves[state.moves.length - 1];
-          const isAnimatingLast = animTarget && animTarget.r === lastMove.r && animTarget.c === lastMove.c;
-          if (!isAnimatingLast || (now - animTarget.start) / animTarget.duration > 0.75) {
-            ctx.fillStyle = "#ef4444";
-            ctx.beginPath();
-            ctx.arc(pad + lastMove.c * cell, pad + lastMove.r * cell, Math.max(3, cell * 0.12), 0, Math.PI * 2);
-            ctx.fill();
+          const isAnimLast = animTarget && animTarget.r === lastMove.r && animTarget.c === lastMove.c;
+          if (!isAnimLast || (now - animTarget.start) / animTarget.duration > 0.75) {
+            ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(pad + lastMove.c * cell, pad + lastMove.r * cell, Math.max(3, cell * 0.12), 0, Math.PI * 2); ctx.fill();
           }
         }
 
@@ -1909,168 +1155,93 @@
         if (preview && canLocalPlayerAct() && state.board[preview.r][preview.c] === EMPTY && !state.forbidden[preview.r][preview.c]) {
           const px = pad + preview.c * cell, py = pad + preview.r * cell;
           drawStoneTo(ctx, px, py, radius, state.turn, state.pendingTap ? 0.72 : 0.42, 1);
-          if (state.pendingTap) {
-            ctx.strokeStyle = "#f59e0b";
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(px, py, radius + 2.5, 0, Math.PI * 2);
-            ctx.stroke();
-          }
+          if (state.pendingTap) { ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(px, py, radius + 2.5, 0, Math.PI * 2); ctx.stroke(); }
         }
       }
 
       function eventToCell(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
-        const x = clientX - rect.left, y = clientY - rect.top;
-        const { pad, cell } = boardMetrics;
-        const c = Math.round((x - pad) / cell);
-        const r = Math.round((y - pad) / cell);
-        if (!inBounds(r, c)) return null;
-        if (Math.hypot(x - (pad + c * cell), y - (pad + r * cell)) > cell * 0.54) return null;
+        const rect = canvas.getBoundingClientRect(), x = clientX - rect.left, y = clientY - rect.top;
+        const { pad, cell } = boardMetrics, c = Math.round((x - pad) / cell), r = Math.round((y - pad) / cell);
+        if (!inBounds(r, c) || Math.hypot(x - (pad + c * cell), y - (pad + r * cell)) > cell * 0.54) return null;
         return { r, c };
       }
 
       canvas.addEventListener("mousemove", (e) => {
         if (state.pendingTap) return;
         const pos = eventToCell(e.clientX, e.clientY);
-        if (JSON.stringify(pos) !== JSON.stringify(state.hover)) {
-          state.hover = pos;
-          drawBoard();
-        }
+        if (JSON.stringify(pos) !== JSON.stringify(state.hover)) { state.hover = pos; drawBoard(); }
       });
-      canvas.addEventListener("mouseleave", () => {
-        if (state.hover) { state.hover = null; drawBoard(); }
-      });
+      canvas.addEventListener("mouseleave", () => { if (state.hover) { state.hover = null; drawBoard(); } });
       canvas.addEventListener("click", (e) => {
         if (!canLocalPlayerAct()) return;
         const pos = eventToCell(e.clientX, e.clientY);
         if (!pos || state.board[pos.r][pos.c] !== EMPTY) return;
-        if (state.forbidden[pos.r][pos.c]) {
-          showToast("금수 자리에는 둘 수 없습니다 (렌주룰)");
-          return;
-        }
+        if (state.forbidden[pos.r][pos.c]) { showToast("금수 자리에는 둘 수 없습니다 (렌주룰)"); return; }
         if (confirmTapToggle.checked) {
-          if (state.pendingTap && state.pendingTap.r === pos.r && state.pendingTap.c === pos.c) {
-            state.pendingTap = null;
-            attemptPlaceStone(pos.r, pos.c);
-          } else {
-            state.pendingTap = pos;
-            drawBoard();
-            showToast("한 번 더 탭하면 착수합니다");
-          }
-        } else {
-          attemptPlaceStone(pos.r, pos.c);
-        }
+          if (state.pendingTap && state.pendingTap.r === pos.r && state.pendingTap.c === pos.c) { state.pendingTap = null; attemptPlaceStone(pos.r, pos.c); }
+          else { state.pendingTap = pos; drawBoard(); showToast("한 번 더 탭하면 착수합니다"); }
+        } else attemptPlaceStone(pos.r, pos.c);
       });
 
       function canLocalPlayerAct() {
         if (state.winner !== 0) return false;
         if (state.mode === "local") return true;
-        if (state.mode === "online") return state.connected && state.turn === state.myColor;
-        return false;
+        return state.mode === "online" && state.connected && state.turn === state.myColor;
       }
 
       function attemptPlaceStone(r, c) {
-        if (!canLocalPlayerAct()) return;
-        if (state.board[r][c] !== EMPTY) return;
+        if (!canLocalPlayerAct() || state.board[r][c] !== EMPTY) return;
         if (state.rule === "renju" && state.turn === BLACK && state.forbidden[r][c]) return;
-
         const color = state.turn;
         applyMove(r, c, color);
-
-        if (state.mode === "online") {
-          publishToPeer({ type: "move", r, c, color, moveIndex: state.moves.length });
-        }
+        if (state.mode === "online") publishToPeer({ type: "move", r, c, color, moveIndex: state.moves.length });
       }
 
       function applyMove(r, c, color, silent = false) {
-        state.board[r][c] = color;
-        state.moves.push({ r, c, color });
-        state.pendingTap = null;
-        state.hover = null;
+        state.board[r][c] = color; state.moves.push({ r, c, color });
+        state.pendingTap = null; state.hover = null;
         if (!silent) playStoneSound();
-
-        const allowOverline = state.rule === "free" || color === WHITE;
-        const winLine = getWinningLine(state.board, r, c, color, allowOverline);
-
+        const winLine = getWinningLine(state.board, r, c, color, state.rule === "free" || color === WHITE);
         if (winLine) {
-          state.winner = color;
-          state.winLine = winLine;
-          if (!silent) {
-            playWinSound();
-            state.winAnim = { start: performance.now(), duration: 320 };
-            scheduleVictoryModal(480);
-          }
+          state.winner = color; state.winLine = winLine;
+          if (!silent) { stopTurnTimer(false); playWinSound(); state.winAnim = { start: performance.now(), duration: 320 }; scheduleVictoryModal(480); }
         } else if (state.moves.length >= BOARD_SIZE * BOARD_SIZE) {
           state.winner = "draw";
-          if (!silent) scheduleVictoryModal(300);
+          if (!silent) { stopTurnTimer(false); scheduleVictoryModal(300); }
         } else {
           state.turn = color === BLACK ? WHITE : BLACK;
+          if (!silent) startTurnTimer();
         }
-
-        if (!silent) {
-          state.anim = { r, c, color, start: performance.now(), duration: 220 };
-          computeForbiddenMap();
-          updateUI();
-          startAnimLoop();
-        }
+        if (!silent) { state.anim = { r, c, color, start: performance.now(), duration: 220 }; computeForbiddenMap(); updateUI(); startAnimLoop(); }
       }
 
       function resetRound(swapColors = false) {
-        stopAnimLoop();
-        hideVictoryModal();
+        stopAnimLoop(); hideVictoryModal();
         if (swapColors) state.hostColor = state.hostColor === BLACK ? WHITE : BLACK;
-        if (state.mode === "online") {
-          state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
-        }
-        state.board = createEmptyBoard();
-        state.moves = [];
-        state.turn = BLACK;
-        state.winner = 0;
-        state.winLine = [];
-        state.pendingTap = null;
-        state.hover = null;
-        state.rematchSent = false;
-        state.rematchReceived = false;
-        computeForbiddenMap();
-        updateUI();
-        drawBoard();
+        if (state.mode === "online") state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
+        state.board = createEmptyBoard(); state.moves = []; state.turn = BLACK; state.winner = 0; state.winLine = [];
+        state.pendingTap = null; state.hover = null; state.rematchSent = false; state.rematchReceived = false;
+        computeForbiddenMap(); updateUI(); drawBoard(); startTurnTimer();
       }
 
       function updateUI() {
         ruleBadge.textContent = state.rule === "renju" ? "렌주룰" : "일반룰";
         moveCountEl.textContent = `${state.moves.length}수`;
-
-        let blackName = "흑돌", whiteName = "백돌";
-        let blackTag = false, whiteTag = false;
-
+        let blackName = "흑돌", whiteName = "백돌", blackTag = false, whiteTag = false;
         if (state.mode === "local") {
-          blackName = "플레이어 1";
-          whiteName = "플레이어 2";
+          blackName = state.localBlackNick; whiteName = state.localWhiteNick;
+          editBlackBtn.style.display = "inline-flex"; editWhiteBtn.style.display = "inline-flex";
         } else if (state.mode === "online") {
-          const myLabel = state.myNick || "나";
-          const oppLabel = state.oppNick || (state.connected ? "상대방" : "대기 중...");
-          if (state.myColor === BLACK) {
-            blackName = myLabel; blackTag = true;
-            whiteName = oppLabel;
-          } else {
-            blackName = oppLabel;
-            whiteName = myLabel; whiteTag = true;
-          }
+          const myLabel = state.myNick || "나", oppLabel = state.oppNick || (state.connected ? "상대방" : "대기 중...");
+          if (state.myColor === BLACK) { blackName = myLabel; blackTag = true; whiteName = oppLabel; }
+          else { blackName = oppLabel; whiteName = myLabel; whiteTag = true; }
+          editBlackBtn.style.display = state.myColor === BLACK ? "inline-flex" : "none";
+          editWhiteBtn.style.display = state.myColor === WHITE ? "inline-flex" : "none";
         }
-
         nameBlack.textContent = blackName;
-        if (blackTag) {
-          const tag = document.createElement("span");
-          tag.className = "me-tag"; tag.textContent = "나";
-          nameBlack.appendChild(tag);
-        }
+        if (blackTag) { const tag = document.createElement("span"); tag.className = "me-tag"; tag.textContent = "나"; nameBlack.appendChild(tag); }
         nameWhite.textContent = whiteName;
-        if (whiteTag) {
-          const tag = document.createElement("span");
-          tag.className = "me-tag"; tag.textContent = "나";
-          nameWhite.appendChild(tag);
-        }
+        if (whiteTag) { const tag = document.createElement("span"); tag.className = "me-tag"; tag.textContent = "나"; nameWhite.appendChild(tag); }
 
         subBlack.textContent = "선공" + (state.turn === BLACK && !state.winner ? " · 차례" : "");
         subWhite.textContent = "후공" + (state.turn === WHITE && !state.winner ? " · 차례" : "");
@@ -2079,30 +1250,20 @@
 
         if (state.winner !== 0) {
           resultBanner.classList.add("show");
-          if (state.winner === "draw") {
-            resultText.textContent = "무승부입니다!";
-            turnHint.textContent = "무승부로 대국이 종료되었습니다.";
-          } else {
+          if (state.winner === "draw") { resultText.textContent = "무승부입니다!"; turnHint.textContent = "무승부로 대국이 종료되었습니다."; }
+          else {
             const winColorName = state.winner === BLACK ? "흑돌" : "백돌";
-            if (state.mode === "online") {
-              const iWon = state.winner === state.myColor;
-              resultText.textContent = iWon ? `🎉 승리! (${winColorName})` : `😢 패배 (${winColorName} 승)`;
-            } else {
-              resultText.textContent = `🎉 ${winColorName} 승리!`;
-            }
+            resultText.textContent = state.mode === "online"
+              ? (state.winner === state.myColor ? `🎉 승리! (${winColorName})` : `😢 패배 (${winColorName} 승)`)
+              : `🎉 ${winColorName} 승리!`;
             turnHint.textContent = "대국이 종료되었습니다.";
           }
         } else {
           resultBanner.classList.remove("show");
-          if (state.mode === "online" && !state.connected) {
-            turnHint.textContent = "상대방 입장을 기다리는 중입니다...";
-          } else if (state.mode === "online") {
-            turnHint.textContent = state.turn === state.myColor ? "당신의 차례입니다!" : "상대방이 생각 중입니다...";
-          } else {
-            turnHint.textContent = state.turn === BLACK ? "흑돌 차례입니다." : "백돌 차례입니다.";
-          }
+          if (state.mode === "online" && !state.connected) turnHint.textContent = "상대방 입장을 기다리는 중입니다...";
+          else if (state.mode === "online") turnHint.textContent = state.turn === state.myColor ? "당신의 차례입니다!" : "상대방이 생각 중입니다...";
+          else turnHint.textContent = state.turn === BLACK ? "흑돌 차례입니다." : "백돌 차례입니다.";
         }
-
         const inOnline = state.mode === "online";
         undoBtn.disabled = state.moves.length === 0 || state.winner !== 0 || (inOnline && !state.connected);
         resignBtn.disabled = state.winner !== 0 || (inOnline && !state.connected);
@@ -2111,19 +1272,14 @@
       }
 
       function appendChat(sender, text, type = "me") {
-        const div = document.createElement("div");
-        div.className = "chat-msg " + type;
-        if (type === "sys") {
-          div.textContent = text;
-        } else {
-          const s = document.createElement("span");
-          s.className = "sender"; s.textContent = sender;
-          const t = document.createElement("span");
-          t.textContent = text;
-          div.appendChild(s); div.appendChild(t);
+        const div = document.createElement("div"); div.className = "chat-msg " + type;
+        if (type === "sys") div.textContent = text;
+        else {
+          const s = document.createElement("span"); s.className = "sender"; s.textContent = sender;
+          const t = document.createElement("span"); t.textContent = text;
+          div.append(s, t);
         }
-        chatMessages.appendChild(div);
-        chatMessages.scrollTop = chatMessages.scrollHeight;
+        chatMessages.appendChild(div); chatMessages.scrollTop = chatMessages.scrollHeight;
       }
 
       function sendChat(text) {
@@ -2133,29 +1289,34 @@
         publishToPeer({ type: "chat", text: clean });
       }
 
+      let lastReactionAt = 0;
+      function sendReaction(emoji) {
+        if (!emoji || Date.now() - lastReactionAt < 350) return;
+        lastReactionAt = Date.now();
+        if (state.mode === "online") {
+          if (!state.connected) { showToast("상대방과 연결된 후 사용할 수 있습니다."); return; }
+          const senderName = state.myNick || "나";
+          appendChat(senderName, emoji, "me");
+          triggerEmojiEffect(emoji, senderName, state.myColor, true);
+          publishToPeer({ type: "reaction", emoji, senderColor: state.myColor });
+        }
+      }
+
       chatSendBtn.addEventListener("click", () => { sendChat(chatInput.value); chatInput.value = ""; });
       chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { sendChat(chatInput.value); chatInput.value = ""; } });
-      document.querySelectorAll(".emoji-btn").forEach((b) => b.addEventListener("click", () => sendChat(b.dataset.emoji)));
+      document.querySelectorAll(".emoji-btn").forEach((b) => b.addEventListener("click", () => sendReaction(b.dataset.emoji)));
 
       undoBtn.addEventListener("click", () => {
         if (state.moves.length === 0 || state.winner !== 0) return;
         if (state.mode === "local") { performUndo(); return; }
-        if (state.connected) {
-          publishToPeer({ type: "undo_req" });
-          showToast("상대방에게 무르기를 요청했습니다.");
-        }
+        if (state.connected) { publishToPeer({ type: "undo_req" }); showToast("상대방에게 무르기를 요청했습니다."); }
       });
 
       function performUndo() {
         stopAnimLoop();
-        const last = state.moves.pop();
-        if (!last) return;
-        state.board[last.r][last.c] = EMPTY;
-        state.turn = last.color;
-        state.pendingTap = null;
-        computeForbiddenMap();
-        updateUI();
-        drawBoard();
+        const last = state.moves.pop(); if (!last) return;
+        state.board[last.r][last.c] = EMPTY; state.turn = last.color; state.pendingTap = null;
+        computeForbiddenMap(); updateUI(); drawBoard(); startTurnTimer();
       }
 
       resignBtn.addEventListener("click", () => {
@@ -2163,13 +1324,12 @@
         showModal("기권 확인", "정말로 기권하시겠습니까?", [
           { label: "취소", className: "btn-secondary" },
           {
-            label: "기권",
-            className: "btn-danger",
+            label: "기권", className: "btn-danger",
             onClick: () => {
+              stopTurnTimer(false);
               const loserColor = state.mode === "online" ? state.myColor : state.turn;
               state.winner = loserColor === BLACK ? WHITE : BLACK;
-              updateUI();
-              drawBoard();
+              updateUI(); drawBoard();
               if (state.mode === "online") publishToPeer({ type: "resign" });
               appendChat("", "기권으로 대국이 종료되었습니다.", "sys");
               showVictoryModal("기권으로 대국이 종료되었습니다.");
@@ -2179,19 +1339,13 @@
       });
 
       function triggerRematch() {
-        if (state.mode === "local") {
-          resetRound(true);
-          showToast("흑백을 교대해 새 판을 시작합니다!");
-          return;
-        }
+        if (state.mode === "local") { resetRound(true); showToast("흑백을 교대해 새 판을 시작합니다!"); return; }
         if (!state.connected) return;
         if (state.rematchReceived) {
-          publishToPeer({ type: "rematch_accept" });
-          resetRound(true);
+          publishToPeer({ type: "rematch_accept" }); resetRound(true);
           appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
         } else if (!state.rematchSent) {
-          state.rematchSent = true;
-          publishToPeer({ type: "rematch_req" });
+          state.rematchSent = true; publishToPeer({ type: "rematch_req" });
           showToast("상대방에게 다시 하기를 요청했습니다.");
         }
       }
@@ -2199,56 +1353,34 @@
       bannerRematchBtn.addEventListener("click", triggerRematch);
 
       leaveBtn.addEventListener("click", () => {
-        stopAnimLoop();
-        hideVictoryModal();
-        if (state.mode === "online" && client && client.connected) {
-          publishToPeer({ type: "peer_left" });
-        }
+        stopAnimLoop(); stopTurnTimer(true); hideVictoryModal();
+        if (state.mode === "online" && client && client.connected) publishToPeer({ type: "peer_left" });
         cleanupNetwork();
         history.replaceState(null, "", location.pathname);
-        lobbyScreen.style.display = "flex";
-        gameScreen.style.display = "none";
-        inviteBox.style.display = "none";
-        state.mode = "lobby";
-        setConnStatus("", "대기 중");
-        startHeroAnim();
+        lobbyScreen.style.display = "flex"; gameScreen.style.display = "none"; inviteBox.style.display = "none";
+        state.mode = "lobby"; setConnStatus("", "대기 중"); startHeroAnim();
       });
 
-      function getSubTopic() {
-        return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-host" : "to-guest"}`;
-      }
-      function getPubTopic() {
-        return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-guest" : "to-host"}`;
-      }
-
+      // MQTT 네트워크
+      function getSubTopic() { return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-host" : "to-guest"}`; }
+      function getPubTopic() { return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-guest" : "to-host"}`; }
       function publishToPeer(payloadObj) {
         if (!client || !client.connected) return;
         const data = { ...payloadObj, from: state.myId };
         if (state.oppId && !data.target) data.target = state.oppId;
         client.publish(getPubTopic(), JSON.stringify(data), { qos: 1 });
       }
-
       function cleanupNetwork() {
-        clearTimeout(connectTimeout);
-        clearInterval(helloInterval);
-        state.connected = false;
-        state.oppId = "";
-        if (client) {
-          try { client.end(true); } catch (_) {}
-          client = null;
-        }
+        clearTimeout(connectTimeout); clearInterval(helloInterval); stopTurnTimer(true);
+        state.connected = false; state.oppId = "";
+        if (client) { try { client.end(true); } catch (_) {} client = null; }
       }
-
       function enterGameScreen(mode) {
-        stopHeroAnim();
-        state.mode = mode;
-        lobbyScreen.style.display = "none";
-        gameScreen.style.display = "grid";
-        chatMessages.innerHTML = "";
-        resetRound(false);
-        setTimeout(resizeCanvas, 20);
+        stopHeroAnim(); state.mode = mode;
+        lobbyScreen.style.display = "none"; gameScreen.style.display = "grid";
+        chatMessages.innerHTML = ""; reactionLayer.innerHTML = "";
+        resetRound(false); setTimeout(resizeCanvas, 20);
       }
-
       function saveNick() {
         const nick = nickInput.value.trim();
         state.myNick = nick || (state.role === "guest" ? "플레이어 2" : "플레이어 1");
@@ -2256,19 +1388,13 @@
       }
 
       function createOnlineRoom() {
-        cleanupNetwork();
-        saveNick();
-        state.role = "host";
-        state.hostColor = BLACK;
-        state.myColor = BLACK;
-        state.oppNick = "대기 중...";
-        state.myId = "h_" + randomCode(8);
+        cleanupNetwork(); saveNick();
+        state.role = "host"; state.hostColor = BLACK; state.myColor = BLACK;
+        state.oppNick = "대기 중..."; state.myId = "h_" + randomCode(8);
         const codePart = randomCode(7);
-
         enterGameScreen("online");
         inviteBox.style.display = "flex";
         inviteLocalWarn.classList.toggle("show", isLocalOrigin && !hasCustomGithubUrl);
-
         connectHostToBroker(0, codePart);
       }
 
@@ -2281,78 +1407,36 @@
           ]);
           return;
         }
-
-        state.brokerIdx = brokerIdx;
-        state.roomId = `b${brokerIdx}-${codePart}`;
+        state.brokerIdx = brokerIdx; state.roomId = `b${brokerIdx}-${codePart}`;
         const broker = BROKERS[brokerIdx];
-        setConnStatus("waiting", "방 생성 중...");
-        relayLabel.textContent = broker.name;
+        setConnStatus("waiting", "방 생성 중..."); relayLabel.textContent = broker.name;
 
-        // 방법 2: 로컬에서 열었더라도 GITHUB_URL이 설정되어 있으면 해당 주소로 링크 생성
-        const baseUrl =
-          isLocalOrigin && hasCustomGithubUrl
-            ? cleanGithubUrl
-            : `${location.origin}${location.pathname}`;
-        const shareUrl = `${baseUrl}?room=${encodeURIComponent(state.roomId)}`;
-        inviteUrlInput.value = shareUrl;
+        const baseUrl = isLocalOrigin && hasCustomGithubUrl ? cleanGithubUrl : `${location.origin}${location.pathname}`;
+        inviteUrlInput.value = `${baseUrl}?room=${encodeURIComponent(state.roomId)}`;
         roomCodeLabel.textContent = `방 코드: ${state.roomId}`;
 
         let settled = false;
         client = mqtt.connect(broker.url, {
-          clientId: "omok_" + state.myId + "_" + randomCode(4),
-          clean: true,
-          keepalive: 25,
-          connectTimeout: 4000,
-          reconnectPeriod: 2000,
-          will: {
-            topic: getPubTopic(),
-            payload: JSON.stringify({ type: "peer_left", from: state.myId }),
-            qos: 1,
-            retain: false,
-          },
+          clientId: "omok_" + state.myId + "_" + randomCode(4), clean: true, keepalive: 25,
+          connectTimeout: 4000, reconnectPeriod: 2000,
+          will: { topic: getPubTopic(), payload: JSON.stringify({ type: "peer_left", from: state.myId }), qos: 1, retain: false },
         });
-
-        connectTimeout = setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            try { client.end(true); } catch (_) {}
-            connectHostToBroker(brokerIdx + 1, codePart);
-          }
-        }, 4200);
-
+        connectTimeout = setTimeout(() => { if (!settled) { settled = true; try { client.end(true); } catch (_) {} connectHostToBroker(brokerIdx + 1, codePart); } }, 4200);
         client.on("connect", () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(connectTimeout);
+          if (settled) return; settled = true; clearTimeout(connectTimeout);
           client.subscribe(getSubTopic(), { qos: 1 }, (err) => {
-            if (err) {
-              try { client.end(true); } catch (_) {}
-              connectHostToBroker(brokerIdx + 1, codePart);
-              return;
-            }
+            if (err) { try { client.end(true); } catch (_) {} connectHostToBroker(brokerIdx + 1, codePart); return; }
             setConnStatus("waiting", "상대방 대기 중");
             appendChat("", "방이 생성되었습니다. 초대 링크를 친구에게 보내세요.", "sys");
           });
         });
-
         client.on("message", handleMqttMessage);
-
-        client.on("error", () => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(connectTimeout);
-            try { client.end(true); } catch (_) {}
-            connectHostToBroker(brokerIdx + 1, codePart);
-          }
-        });
+        client.on("error", () => { if (!settled) { settled = true; clearTimeout(connectTimeout); try { client.end(true); } catch (_) {} connectHostToBroker(brokerIdx + 1, codePart); } });
       }
 
       function joinOnlineRoom(rawInput) {
         let targetId = rawInput.trim();
-        if (!targetId) {
-          showToast("방 코드 또는 초대 링크를 입력해 주세요.");
-          return;
-        }
+        if (!targetId) { showToast("방 코드 또는 초대 링크를 입력해 주세요."); return; }
         try {
           if (targetId.includes("http") || targetId.includes("?room=")) {
             const url = new URL(targetId.startsWith("http") ? targetId : "https://example.com/" + targetId);
@@ -2363,85 +1447,49 @@
 
         let brokerIdx = 0;
         const match = targetId.match(/^b(\d+)-/);
-        if (match && BROKERS[Number(match[1])]) {
-          brokerIdx = Number(match[1]);
-        } else if (!targetId.includes("-")) {
-          targetId = `b0-${targetId}`;
-        }
+        if (match && BROKERS[Number(match[1])]) brokerIdx = Number(match[1]);
+        else if (!targetId.includes("-")) targetId = `b0-${targetId}`;
 
-        cleanupNetwork();
-        saveNick();
-        state.role = "guest";
-        state.roomId = targetId;
-        state.brokerIdx = brokerIdx;
-        state.myId = "g_" + randomCode(8);
-        state.oppNick = "방장";
+        cleanupNetwork(); saveNick();
+        state.role = "guest"; state.roomId = targetId; state.brokerIdx = brokerIdx;
+        state.myId = "g_" + randomCode(8); state.oppNick = "방장";
 
         const broker = BROKERS[brokerIdx];
-        relayLabel.textContent = broker.name;
-        setConnStatus("waiting", "방에 접속 중...");
-        enterGameScreen("online");
-        inviteBox.style.display = "none";
+        relayLabel.textContent = broker.name; setConnStatus("waiting", "방에 접속 중...");
+        enterGameScreen("online"); inviteBox.style.display = "none";
         appendChat("", "방에 연결하는 중입니다...", "sys");
 
         client = mqtt.connect(broker.url, {
-          clientId: "omok_" + state.myId + "_" + randomCode(4),
-          clean: true,
-          keepalive: 25,
-          connectTimeout: 6000,
-          reconnectPeriod: 2000,
-          will: {
-            topic: getPubTopic(),
-            payload: JSON.stringify({ type: "peer_left", from: state.myId }),
-            qos: 1,
-            retain: false,
-          },
+          clientId: "omok_" + state.myId + "_" + randomCode(4), clean: true, keepalive: 25,
+          connectTimeout: 6000, reconnectPeriod: 2000,
+          will: { topic: getPubTopic(), payload: JSON.stringify({ type: "peer_left", from: state.myId }), qos: 1, retain: false },
         });
-
         client.on("connect", () => {
           client.subscribe(getSubTopic(), { qos: 1 }, (err) => {
             if (err) return;
             const sendHello = () => {
-              if (!state.connected && client && client.connected) {
-                client.publish(getPubTopic(), JSON.stringify({
-                  type: "hello",
-                  from: state.myId,
-                  nickname: state.myNick,
-                }), { qos: 1 });
-              }
+              if (!state.connected && client && client.connected) client.publish(getPubTopic(), JSON.stringify({ type: "hello", from: state.myId, nickname: state.myNick }), { qos: 1 });
             };
-            sendHello();
-            clearInterval(helloInterval);
-            helloInterval = setInterval(sendHello, 1800);
+            sendHello(); clearInterval(helloInterval); helloInterval = setInterval(sendHello, 1800);
           });
         });
-
         client.on("message", handleMqttMessage);
 
         clearTimeout(connectTimeout);
         connectTimeout = setTimeout(() => {
           if (!state.connected) {
-            clearInterval(helloInterval);
-            setConnStatus("", "연결 실패");
-            showModal(
-              "연결 시간 초과",
-              "방장을 찾을 수 없습니다. 방장이 브라우저를 닫았거나 방 코드가 잘못되었을 수 있습니다.",
-              [
-                { label: "로비로 이동", className: "btn-secondary", onClick: () => leaveBtn.click() },
-                { label: "다시 시도", className: "btn-primary", onClick: () => joinOnlineRoom(targetId) },
-              ]
-            );
+            clearInterval(helloInterval); setConnStatus("", "연결 실패");
+            showModal("연결 시간 초과", "방장을 찾을 수 없습니다. 방장이 브라우저를 닫았거나 방 코드가 잘못되었을 수 있습니다.", [
+              { label: "로비로 이동", className: "btn-secondary", onClick: () => leaveBtn.click() },
+              { label: "다시 시도", className: "btn-primary", onClick: () => joinOnlineRoom(targetId) },
+            ]);
           }
         }, 12000);
       }
 
       function handleMqttMessage(_topic, payload) {
         let msg;
-        try {
-          const text = typeof payload === "string" ? payload : new TextDecoder().decode(payload);
-          msg = JSON.parse(text);
-        } catch (_) { return; }
-
+        try { msg = JSON.parse(typeof payload === "string" ? payload : new TextDecoder().decode(payload)); } catch (_) { return; }
         if (!msg || !msg.type || msg.from === state.myId) return;
         if (msg.target && msg.target !== state.myId) return;
 
@@ -2449,76 +1497,42 @@
           case "hello":
             if (state.role !== "host") return;
             if (state.connected && state.oppId && state.oppId !== msg.from) {
-              client.publish(getPubTopic(), JSON.stringify({
-                type: "room_full",
-                from: state.myId,
-                target: msg.from,
-              }), { qos: 1 });
+              client.publish(getPubTopic(), JSON.stringify({ type: "room_full", from: state.myId, target: msg.from }), { qos: 1 });
               return;
             }
-            state.oppId = msg.from;
-            state.oppNick = msg.nickname || "플레이어 2";
-            state.connected = true;
-            setConnStatus("connected", "연결됨");
-            inviteBox.style.display = "none";
-
-            publishToPeer({
-              type: "welcome",
-              target: msg.from,
-              nickname: state.myNick,
-              rule: state.rule,
-              hostColor: state.hostColor,
-              moves: state.moves,
-              winner: state.winner,
-            });
+            state.oppId = msg.from; state.oppNick = msg.nickname || "플레이어 2"; state.connected = true;
+            setConnStatus("connected", "연결됨"); inviteBox.style.display = "none";
+            publishToPeer({ type: "welcome", target: msg.from, nickname: state.myNick, rule: state.rule, hostColor: state.hostColor, moves: state.moves, winner: state.winner });
             appendChat("", `${state.oppNick}님이 입장했습니다! 대국을 시작합니다.`, "sys");
             showToast(`${state.oppNick}님과 연결되었습니다!`);
-            updateUI();
-            drawBoard();
+            updateUI(); drawBoard(); startTurnTimer();
             break;
 
           case "room_full":
             cleanupNetwork();
-            showModal("방 인원 초과", "이미 2명이 대국 중인 방입니다.", [
-              { label: "확인", className: "btn-primary", onClick: () => leaveBtn.click() },
-            ]);
+            showModal("방 인원 초과", "이미 2명이 대국 중인 방입니다.", [{ label: "확인", className: "btn-primary", onClick: () => leaveBtn.click() }]);
             break;
 
           case "welcome":
-            clearTimeout(connectTimeout);
-            clearInterval(helloInterval);
-            stopAnimLoop();
-            state.oppId = msg.from;
-            state.oppNick = msg.nickname || "방장";
-            state.connected = true;
-            state.rule = msg.rule;
-            state.hostColor = msg.hostColor;
-            state.myColor = state.hostColor === BLACK ? WHITE : BLACK;
-            state.board = createEmptyBoard();
-            state.moves = [];
-            state.turn = BLACK;
-            state.winner = 0;
-            state.winLine = [];
-            for (const m of msg.moves || []) {
-              applyMove(m.r, m.c, m.color, true);
-            }
-            setConnStatus("connected", "연결됨");
-            computeForbiddenMap();
-            updateUI();
-            drawBoard();
-            if (state.winner !== 0) showVictoryModal();
+            clearTimeout(connectTimeout); clearInterval(helloInterval); stopAnimLoop();
+            state.oppId = msg.from; state.oppNick = msg.nickname || "방장"; state.connected = true;
+            state.rule = msg.rule; state.hostColor = msg.hostColor; state.myColor = state.hostColor === BLACK ? WHITE : BLACK;
+            state.board = createEmptyBoard(); state.moves = []; state.turn = BLACK; state.winner = 0; state.winLine = [];
+            for (const m of msg.moves || []) applyMove(m.r, m.c, m.color, true);
+            setConnStatus("connected", "연결됨"); computeForbiddenMap(); updateUI(); drawBoard();
+            if (state.winner !== 0) { stopTurnTimer(false); showVictoryModal(); } else startTurnTimer();
             appendChat("", `${state.oppNick}님의 방에 입장했습니다!`, "sys");
             showToast("연결 성공! 대국을 시작합니다.");
             break;
 
           case "move":
-            if (
-              state.winner === 0 &&
-              state.board[msg.r][msg.c] === EMPTY &&
-              msg.color === state.turn &&
-              msg.moveIndex === state.moves.length + 1
-            ) {
-              applyMove(msg.r, msg.c, msg.color);
+            if (state.winner === 0 && state.board[msg.r][msg.c] === EMPTY && msg.color === state.turn && msg.moveIndex === state.moves.length + 1) applyMove(msg.r, msg.c, msg.color);
+            break;
+
+          case "timeout":
+            if (state.winner === 0 && msg.moveIndex === state.moves.length) {
+              const loser = msg.loserColor || state.turn;
+              handleTimeoutLoss(loser, loser === state.myColor ? "15초 시간 초과로 패배했습니다." : `${state.oppNick || "상대방"}님이 시간 초과하여 승리했습니다!`);
             }
             break;
 
@@ -2526,36 +1540,38 @@
             appendChat(state.oppNick || "상대방", msg.text, "opp");
             break;
 
+          case "reaction": {
+            const oppName = state.oppNick || "상대방";
+            const oppColor = msg.senderColor || (state.myColor === BLACK ? WHITE : BLACK);
+            appendChat(oppName, msg.emoji, "opp");
+            triggerEmojiEffect(msg.emoji, oppName, oppColor, false);
+            break;
+          }
+
+          case "nick_change": {
+            const prevNick = state.oppNick || "상대방";
+            const nextNick = (msg.nickname || "").trim() || "상대방";
+            state.oppNick = nextNick; updateUI();
+            if (victoryBackdrop.classList.contains("show")) showVictoryModal();
+            appendChat("", `${prevNick}님이 닉네임을 '${nextNick}'(으)로 변경했습니다.`, "sys");
+            showToast(`상대방 닉네임 변경: ${nextNick}`);
+            break;
+          }
+
           case "undo_req":
             showModal("무르기 요청", `${state.oppNick}님이 한 수 무르기를 요청했습니다. 수락할까요?`, [
               { label: "거절", className: "btn-secondary", onClick: () => publishToPeer({ type: "undo_res", accepted: false }) },
-              {
-                label: "수락",
-                className: "btn-primary",
-                onClick: () => {
-                  performUndo();
-                  publishToPeer({ type: "undo_res", accepted: true });
-                  appendChat("", "무르기를 수락했습니다.", "sys");
-                },
-              },
+              { label: "수락", className: "btn-primary", onClick: () => { performUndo(); publishToPeer({ type: "undo_res", accepted: true }); appendChat("", "무르기를 수락했습니다.", "sys"); } },
             ]);
             break;
 
           case "undo_res":
-            if (msg.accepted) {
-              performUndo();
-              showToast("무르기가 수락되었습니다.");
-              appendChat("", "무르기가 진행되었습니다.", "sys");
-            } else {
-              showToast("상대방이 무르기를 거절했습니다.");
-            }
+            if (msg.accepted) { performUndo(); showToast("무르기가 수락되었습니다."); appendChat("", "무르기가 진행되었습니다.", "sys"); }
+            else showToast("상대방이 무르기를 거절했습니다.");
             break;
 
           case "resign":
-            state.winner = state.myColor;
-            playWinSound();
-            updateUI();
-            drawBoard();
+            stopTurnTimer(false); state.winner = state.myColor; playWinSound(); updateUI(); drawBoard();
             appendChat("", `${state.oppNick}님이 기권했습니다.`, "sys");
             showVictoryModal(`${state.oppNick}님이 기권하여 승리했습니다!`);
             break;
@@ -2563,84 +1579,42 @@
           case "rematch_req":
             state.rematchReceived = true;
             showModal("다시 하기 요청", `${state.oppNick}님이 흑백을 교대해 다시 하기를 요청했습니다.`, [
-              {
-                label: "거절",
-                className: "btn-secondary",
-                onClick: () => { state.rematchReceived = false; publishToPeer({ type: "rematch_decline" }); },
-              },
-              {
-                label: "수락",
-                className: "btn-primary",
-                onClick: () => {
-                  publishToPeer({ type: "rematch_accept" });
-                  resetRound(true);
-                  appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
-                },
-              },
+              { label: "거절", className: "btn-secondary", onClick: () => { state.rematchReceived = false; publishToPeer({ type: "rematch_decline" }); } },
+              { label: "수락", className: "btn-primary", onClick: () => { publishToPeer({ type: "rematch_accept" }); resetRound(true); appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys"); } },
             ]);
             break;
 
           case "rematch_accept":
-            resetRound(true);
-            showToast("상대방이 수락해 새 판을 시작합니다!");
-            appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
+            resetRound(true); showToast("상대방이 수락해 새 판을 시작합니다!"); appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
             break;
 
           case "rematch_decline":
-            state.rematchSent = false;
-            vRematchBtn.disabled = false;
-            vRematchBtn.textContent = "🔄 다시 하기 (흑백 교대)";
+            state.rematchSent = false; vRematchBtn.disabled = false; vRematchBtn.textContent = "🔄 다시 하기 (흑백 교대)";
             showToast("상대방이 다시 하기를 거절했습니다.");
             break;
 
           case "peer_left":
             if (state.connected && msg.from === state.oppId) {
-              state.connected = false;
-              state.oppId = "";
-              vRematchBtn.disabled = true;
+              stopTurnTimer(true); state.connected = false; state.oppId = ""; vRematchBtn.disabled = true;
               setConnStatus(state.role === "host" ? "waiting" : "", state.role === "host" ? "상대방 나감" : "연결 끊김");
-              updateUI();
-              appendChat("", "상대방이 방을 나갔습니다.", "sys");
-              showToast("상대방이 방을 나갔습니다.");
+              updateUI(); appendChat("", "상대방이 방을 나갔습니다.", "sys"); showToast("상대방이 방을 나갔습니다.");
             }
             break;
         }
       }
 
-      window.addEventListener("beforeunload", () => {
-        if (state.mode === "online" && client && client.connected) {
-          publishToPeer({ type: "peer_left" });
-        }
-      });
-
-      document.getElementById("create-room-btn").addEventListener("click", createOnlineRoom);
-      document.getElementById("join-room-btn").addEventListener("click", () => joinOnlineRoom(joinCodeInput.value));
-      document.getElementById("local-mode-btn").addEventListener("click", () => {
-        cleanupNetwork();
-        inviteBox.style.display = "none";
-        setConnStatus("", "오프라인 2인");
-        enterGameScreen("local");
-      });
-
-      document.getElementById("copy-link-btn").addEventListener("click", async () => {
+      window.addEventListener("beforeunload", () => { if (state.mode === "online" && client && client.connected) publishToPeer({ type: "peer_left" }); });
+      $("create-room-btn").addEventListener("click", createOnlineRoom);
+      $("join-room-btn").addEventListener("click", () => joinOnlineRoom(joinCodeInput.value));
+      $("local-mode-btn").addEventListener("click", () => { cleanupNetwork(); inviteBox.style.display = "none"; setConnStatus("", "오프라인 2인"); enterGameScreen("local"); });
+      $("copy-link-btn").addEventListener("click", async () => {
         const url = inviteUrlInput.value;
-        try {
-          await navigator.clipboard.writeText(url);
-          showToast("초대 링크가 복사되었습니다!");
-        } catch (_) {
-          inviteUrlInput.select();
-          document.execCommand("copy");
-          showToast("초대 링크가 복사되었습니다!");
-        }
+        try { await navigator.clipboard.writeText(url); showToast("초대 링크가 복사되었습니다!"); }
+        catch (_) { inviteUrlInput.select(); document.execCommand("copy"); showToast("초대 링크가 복사되었습니다!"); }
       });
 
-      const urlParams = new URLSearchParams(location.search);
-      const roomParam = urlParams.get("room");
-      if (roomParam) {
-        joinOnlineRoom(roomParam);
-      } else {
-        startHeroAnim();
-      }
+      const roomParam = new URLSearchParams(location.search).get("room");
+      if (roomParam) joinOnlineRoom(roomParam); else startHeroAnim();
     })();
   </script>
 </body>
