@@ -1,3 +1,6 @@
+화점 붙이기 게임의 게이지를 세로형으로 바꾸고, 매 판 랜덤으로 바뀌는 화점 위치 + 바람(순풍/역풍) + 변속 게이지를 적용해 단순하지 않고
+감각적인 승부가 되도록 업데이트했습니다.
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -101,6 +104,13 @@
     input[type="text"]::placeholder { color: rgba(176, 155, 134, 0.55); }
     input[type="text"]:focus { border-color: var(--accent); background: rgba(255, 248, 235, 0.07); }
 
+    .lobby-sub-group { display: flex; flex-direction: column; gap: 14px; }
+    .guest-invite-banner {
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.32);
+      border-radius: 12px; padding: 11px 13px; font-size: 0.84rem; color: #fde68a;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
     .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(0, 0, 0, 0.28); padding: 5px; border-radius: 14px; border: 1px solid rgba(255, 225, 190, 0.08); }
     .rule-option { background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 10px; text-align: center; color: var(--muted); }
     .rule-option.active { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.36); color: #fde68a; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12); }
@@ -120,7 +130,7 @@
 
     #game-screen { width: 100%; display: none; grid-template-columns: minmax(0, 580px) minmax(260px, 1fr); gap: 20px; align-items: start; justify-content: center; }
     @media (max-width: 880px) { #game-screen { grid-template-columns: minmax(0, 580px); } }
-    .board-column { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .board-column { display: flex; flex-direction: column; gap: 12px; width: 100%; }
     .players-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
     .player-card {
       background: var(--panel); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 11px;
@@ -141,20 +151,7 @@
     .nick-edit-btn:hover { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.45); }
 
     .center-meta { text-align: center; font-size: 0.78rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; align-items: center; }
-    .rule-pill { padding: 2px 8px; border-radius: 999px; background: var(--panel-light); border: 1px solid var(--border); font-weight: 600; color: var(--text); font-size: 0.72rem; }
-    .timer-pill {
-      font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.88rem; padding: 3px 10px; border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7;
-    }
-    .timer-pill.warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
-    .timer-pill.danger { background: rgba(239, 68, 68, 0.24); border-color: rgba(239, 68, 68, 0.65); color: #fca5a5; animation: timerPulse 0.65s infinite; }
-    .timer-pill.paused { background: rgba(255, 248, 235, 0.05); border-color: var(--border); color: var(--muted); }
-    @keyframes timerPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
-
-    .timer-bar-track { width: 100%; height: 5px; background: rgba(255, 248, 235, 0.08); border-radius: 999px; overflow: hidden; }
-    .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #fbbf24); border-radius: 999px; transition: width 0.1s linear; }
-    .timer-bar-fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-    .timer-bar-fill.danger { background: linear-gradient(90deg, #dc2626, #f87171); }
+    .rule-pill { padding: 3px 9px; border-radius: 999px; background: var(--panel-light); border: 1px solid var(--border); font-weight: 600; color: var(--text); font-size: 0.74rem; }
 
     .board-wrap {
       position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden;
@@ -227,6 +224,121 @@
     .chat-input-row { display: flex; gap: 6px; }
     .chat-input-row input { padding: 9px 11px; font-size: 0.88rem; }
 
+    /* 선공 정하기 룰렛 & 미니게임 */
+    .mg-backdrop {
+      position: fixed; inset: 0; background: rgba(8, 5, 3, 0.78); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 48;
+    }
+    .mg-backdrop.show { display: flex; }
+    .mg-card {
+      width: 100%; max-width: 440px; background: linear-gradient(170deg, #241912 0%, #140d09 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.3); border-radius: 24px; padding: 22px 20px 20px; text-align: center;
+      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 240, 220, 0.12);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .mg-header { display: flex; flex-direction: column; gap: 4px; }
+    .mg-kicker { font-size: 0.73rem; font-weight: 800; letter-spacing: 0.14em; color: #fbbf24; text-transform: uppercase; }
+    .mg-title { margin: 0; font-size: 1.28rem; font-weight: 800; color: #fffbeb; }
+    .mg-desc { margin: 0; font-size: 0.84rem; color: var(--muted); line-height: 1.4; }
+
+    .roulette-stage { position: relative; width: 220px; height: 220px; margin: 6px auto; }
+    .roulette-pointer {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 4;
+      width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent;
+      border-top: 20px solid #fef3c7; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6));
+    }
+    .roulette-wheel {
+      width: 100%; height: 100%; border-radius: 50%; border: 4px solid #d97706;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(255,255,255,0.18);
+      overflow: hidden; background: #1e140e;
+    }
+    .roulette-hub {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3;
+      width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fde68a, #b45309);
+      border: 3px solid #1c1008; box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+    .roulette-picked-badge {
+      display: inline-block; margin: 0 auto; padding: 6px 14px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a; font-size: 0.88rem; font-weight: 700; min-height: 32px;
+    }
+
+    .mg-panel { display: none; flex-direction: column; gap: 12px; }
+    .mg-panel.show { display: flex; }
+
+    .nigiri-tray {
+      background: rgba(0, 0, 0, 0.32); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 12px; min-height: 82px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    }
+    .nigiri-stone {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #646464, #090909 75%);
+      border: 1px solid #444; box-shadow: 0 4px 10px rgba(0,0,0,0.55);
+      animation: popStone 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes popStone { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .nigiri-btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .nigiri-choice-btn {
+      background: rgba(255, 248, 235, 0.06); border: 1.5px solid var(--border); color: var(--text);
+      padding: 11px 6px; border-radius: 12px; font-size: 0.9rem; font-weight: 700;
+    }
+    .nigiri-choice-btn:hover:not(:disabled) { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); }
+    .nigiri-choice-btn.picked { background: rgba(245, 158, 11, 0.25); border-color: #fbbf24; color: #fffbeb; }
+    .nigiri-oe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .nigiri-oe-btn { padding: 16px 10px; font-size: 1.08rem; }
+
+    .sw-display {
+      background: #0d0906; border: 1.5px solid rgba(251, 191, 36, 0.25); border-radius: 16px;
+      padding: 20px 14px; font-variant-numeric: tabular-nums; font-size: 2.5rem; font-weight: 900;
+      color: #fde68a; letter-spacing: 0.03em; text-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+    }
+    .sw-display.blind { color: #fbbf24; }
+
+    /* 화점에 딱 붙이기: 세로 게이지 + 바람 배지 */
+    .flick-wind-badge {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0 auto;
+      padding: 5px 13px; border-radius: 999px; background: rgba(255, 248, 235, 0.06);
+      border: 1px solid rgba(245, 195, 130, 0.22); font-size: 0.82rem; font-weight: 700; color: #fde68a;
+    }
+    .flick-stage {
+      display: grid; grid-template-columns: 1fr 44px; gap: 12px; align-items: stretch;
+    }
+    .flick-canvas-wrap {
+      width: 100%; height: 156px; border-radius: 14px; overflow: hidden; border: 1.5px solid #8c6223;
+      background: #d8aa50; box-shadow: inset 0 2px 10px rgba(0,0,0,0.35);
+    }
+    canvas#mg-flick-canvas { width: 100%; height: 100%; display: block; }
+    .v-power-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .v-power-track {
+      position: relative; flex: 1; width: 22px; background: rgba(0, 0, 0, 0.5);
+      border: 1.5px solid rgba(245, 195, 130, 0.22); border-radius: 999px;
+      overflow: hidden; display: flex; align-items: flex-end; padding: 2px;
+    }
+    .v-power-fill {
+      width: 100%; height: 0%; border-radius: 999px;
+      background: linear-gradient(0deg, #10b981 0%, #fbbf24 68%, #ef4444 92%);
+    }
+    .v-power-thumb {
+      position: absolute; left: 0; right: 0; bottom: 0%; height: 3px;
+      background: #fffbeb; box-shadow: 0 0 8px #ffffff; pointer-events: none;
+    }
+    .v-power-pct {
+      font-size: 0.72rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #fde68a;
+    }
+
+    .mg-status {
+      font-size: 0.85rem; color: #fde68a; background: rgba(255, 248, 235, 0.05);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; line-height: 1.4;
+    }
+    .mg-result-box {
+      display: none; flex-direction: column; gap: 10px; background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 14px; padding: 14px;
+    }
+    .mg-result-box.show { display: flex; }
+
     #confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 65; }
     .victory-backdrop {
       position: fixed; inset: 0; background: rgba(8, 5, 3, 0.72); backdrop-filter: blur(6px);
@@ -235,43 +347,61 @@
     .victory-backdrop.show { display: flex; opacity: 1; }
     .victory-card {
       position: relative; width: 100%; max-width: 400px; background: linear-gradient(165deg, #271b14 0%, #150e0a 100%);
-      border: 1.5px solid rgba(251, 191, 36, 0.38); border-radius: 24px; padding: 32px 24px 24px; text-align: center; overflow: hidden;
-      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.78), 0 0 45px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(255, 240, 220, 0.16);
+      border: 1.5px solid rgba(251, 191, 36, 0.42); border-radius: 24px; padding: 32px 24px 24px; text-align: center; overflow: hidden;
+      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.78), 0 0 45px rgba(245, 158, 11, 0.2), inset 0 1px 0 rgba(255, 240, 220, 0.16);
       transform: scale(0.68) translateY(28px); opacity: 0;
     }
     .victory-backdrop.show .victory-card { animation: victoryPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .victory-backdrop.is-defeat { background: rgba(12, 8, 14, 0.78); }
     .victory-backdrop.show.is-defeat .victory-card {
-      border-color: rgba(248, 113, 113, 0.35); box-shadow: 0 30px 75px rgba(0, 0, 0, 0.8), 0 0 35px rgba(239, 68, 68, 0.12);
-      animation: defeatDrop 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      background: linear-gradient(165deg, #211419 0%, #100a0d 100%);
+      border-color: rgba(248, 113, 113, 0.42);
+      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.85), 0 0 40px rgba(239, 68, 68, 0.16), inset 0 1px 0 rgba(255, 200, 210, 0.08);
+      animation: defeatShake 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes victoryPop { 0% { opacity: 0; transform: scale(0.65) translateY(32px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
-    @keyframes defeatDrop { 0% { opacity: 0; transform: translateY(-24px) scale(0.94); } 60% { opacity: 1; transform: translateY(4px) scale(1); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes defeatShake {
+      0% { opacity: 0; transform: translateY(-28px) scale(0.92); }
+      45% { opacity: 1; transform: translateX(-7px) scale(1.01); }
+      65% { transform: translateX(6px); }
+      82% { transform: translateX(-3px); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
     .victory-rays {
       position: absolute; width: 280px; height: 280px; top: -85px; left: 50%; transform: translateX(-50%);
-      background: repeating-conic-gradient(from 0deg, rgba(251, 191, 36, 0.18) 0deg 12deg, transparent 12deg 24deg);
+      background: repeating-conic-gradient(from 0deg, rgba(251, 191, 36, 0.2) 0deg 12deg, transparent 12deg 24deg);
       mask-image: radial-gradient(circle, black 8%, transparent 66%); -webkit-mask-image: radial-gradient(circle, black 8%, transparent 66%);
       animation: spinRays 16s linear infinite; pointer-events: none;
     }
-    .is-defeat .victory-rays { background: radial-gradient(circle, rgba(239, 68, 68, 0.14), transparent 65%); animation: none; }
+    .is-defeat .victory-rays { background: radial-gradient(circle, rgba(239, 68, 68, 0.2), rgba(59, 130, 246, 0.06) 45%, transparent 68%); animation: none; }
     @keyframes spinRays { from { transform: translateX(-50%) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
     .victory-emblem {
-      position: relative; width: 76px; height: 76px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      font-size: 2.35rem; background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.32), rgba(217, 119, 6, 0.12));
+      position: relative; width: 78px; height: 78px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 2.4rem; background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.32), rgba(217, 119, 6, 0.12));
       border: 2px solid rgba(251, 191, 36, 0.55); box-shadow: 0 10px 28px rgba(245, 158, 11, 0.3);
       animation: emblemBounce 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both;
     }
-    .is-defeat .victory-emblem { background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.2), rgba(127, 29, 29, 0.14)); border-color: rgba(248, 113, 113, 0.4); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45); }
+    .is-defeat .victory-emblem {
+      background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.22), rgba(127, 29, 29, 0.16));
+      border-color: rgba(248, 113, 113, 0.48); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      animation: defeatEmblem 0.65s ease-out 0.1s both;
+    }
     @keyframes emblemBounce { 0% { transform: scale(0) rotate(-18deg); } 100% { transform: scale(1) rotate(0deg); } }
+    @keyframes defeatEmblem { 0% { transform: scale(1.25) translateY(-16px); opacity: 0; } 100% { transform: scale(1) translateY(0) rotate(-6deg); opacity: 1; } }
     .victory-kicker { font-size: 0.76rem; font-weight: 800; letter-spacing: 0.16em; color: #fbbf24; text-transform: uppercase; margin-bottom: 6px; position: relative; }
-    .is-defeat .victory-kicker { color: #fca5a5; }
+    .is-defeat .victory-kicker { color: #f87171; }
     .victory-title {
-      margin: 0; font-size: 1.75rem; font-weight: 900; letter-spacing: -0.03em; position: relative;
+      margin: 0; font-size: 1.78rem; font-weight: 900; letter-spacing: -0.03em; position: relative;
       background: linear-gradient(90deg, #fffbeb 0%, #fde68a 45%, #fffbeb 65%, #f59e0b 100%); background-size: 200% auto;
       -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmerText 2.8s linear infinite;
     }
-    .is-defeat .victory-title { background: none; -webkit-text-fill-color: #f5ede4; animation: none; }
+    .is-defeat .victory-title {
+      background: linear-gradient(90deg, #fecaca 0%, #f87171 50%, #fda4af 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: none;
+    }
     @keyframes shimmerText { to { background-position: 200% center; } }
     .victory-sub { margin: 6px 0 18px; font-size: 0.92rem; color: #d6c5b3; line-height: 1.45; position: relative; }
+    .is-defeat .victory-sub { color: #cbd5e1; }
     .victory-matchup {
       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.34);
       border: 1px solid rgba(255, 225, 190, 0.1); border-radius: 14px; padding: 12px; margin-bottom: 18px; position: relative;
@@ -326,7 +456,7 @@
             <span>1:1 실시간 매치</span>
           </div>
           <h1 class="lobby-title">커피걸고 오목 한 판!</h1>
-          <p class="lobby-sub">방을 만들고 초대 링크를 보내면 별도 가입 없이 바로 대국 시작</p>
+          <p class="lobby-sub" id="lobby-sub">방을 만들고 초대 링크를 보내면 별도 가입 없이 바로 대국 시작</p>
         </div>
       </div>
 
@@ -335,37 +465,49 @@
           ⚠️ 현재 <strong>내 컴퓨터(로컬)</strong>에서 열려 있고 <code>GITHUB_URL</code>이 미설정 상태입니다.<br>
           코드 상단 <code>GITHUB_URL</code>에 본인 GitHub Pages 주소를 입력하거나 GitHub Pages 사이트에서 접속하세요.
         </div>
+
         <div class="field">
           <label for="nick-input">내 닉네임</label>
           <input id="nick-input" type="text" maxlength="14" placeholder="닉네임 입력 (예: 바둑왕)" />
         </div>
-        <div class="field">
-          <label>게임 규칙 선택</label>
-          <div class="rule-grid">
-            <button type="button" class="rule-option active" data-rule="renju">
-              <span class="r-name">렌주룰 (추천)</span>
-              <span class="r-desc">흑: 3·3 / 4·4 / 장목 금수<br>백: 금수 없음</span>
-            </button>
-            <button type="button" class="rule-option" data-rule="free">
-              <span class="r-name">일반룰 (자유)</span>
-              <span class="r-desc">금수 없이 5목 이상<br>만들면 즉시 승리</span>
-            </button>
+
+        <div id="lobby-guest-controls" class="lobby-sub-group" style="display:none;">
+          <div class="guest-invite-banner">
+            <span>📩 초대받은 대국방에 입장합니다</span>
+            <strong id="guest-room-label"></strong>
           </div>
+          <button id="guest-enter-btn" class="btn-primary">🚪 닉네임 설정 완료 · 입장하기</button>
+          <button id="guest-cancel-btn" class="btn-secondary">직접 새 방 만들기 (로비로)</button>
         </div>
-        <button id="create-room-btn" class="btn-primary">새 방 만들기 (초대 링크 생성)</button>
-        <div class="divider">또는 초대 코드로 참가</div>
-        <div class="join-row">
-          <input id="join-code-input" type="text" placeholder="방 코드 또는 초대 링크 붙여넣기" />
-          <button id="join-room-btn" class="btn-secondary">참가</button>
+
+        <div id="lobby-normal-controls" class="lobby-sub-group">
+          <div class="field">
+            <label>게임 규칙 선택</label>
+            <div class="rule-grid">
+              <button type="button" class="rule-option active" data-rule="renju">
+                <span class="r-name">렌주룰 (추천)</span>
+                <span class="r-desc">흑: 3·3 / 4·4 / 장목 금수<br>백: 금수 없음</span>
+              </button>
+              <button type="button" class="rule-option" data-rule="free">
+                <span class="r-name">일반룰 (자유)</span>
+                <span class="r-desc">금수 없이 5목 이상<br>만들면 즉시 승리</span>
+              </button>
+            </div>
+          </div>
+          <button id="create-room-btn" class="btn-primary">새 방 만들기 (초대 링크 생성)</button>
+          <div class="divider">또는 초대 코드로 참가</div>
+          <div class="join-row">
+            <input id="join-code-input" type="text" placeholder="방 코드 또는 초대 링크 붙여넣기" />
+            <button id="join-room-btn" class="btn-secondary">참가</button>
+          </div>
+          <button id="local-mode-btn" class="btn-secondary">같은 기기에서 2인 대전 (오프라인)</button>
         </div>
-        <button id="local-mode-btn" class="btn-secondary">같은 기기에서 2인 대전 (오프라인)</button>
       </div>
     </section>
 
     <section id="invite-box" class="card">
       <div id="invite-local-warn" class="local-warn">
         ⚠️ <strong>주의:</strong> <code>GITHUB_URL</code>이 기본값이라 로컬 주소가 생성되었습니다.
-        <code>GITHUB_URL</code>에 본인 GitHub Pages 주소를 입력하거나 GitHub Pages 사이트에서 방을 만들어 주세요!
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <strong style="font-size:0.95rem;">📩 상대방에게 아래 링크(또는 방 코드)를 보내세요</strong>
@@ -390,7 +532,6 @@
           </div>
 
           <div class="center-meta">
-            <span class="timer-pill paused" id="turn-timer">15초</span>
             <span class="rule-pill" id="rule-badge">렌주룰</span>
             <span id="move-count">0수</span>
           </div>
@@ -404,8 +545,6 @@
             <button type="button" id="edit-white-btn" class="nick-edit-btn" title="닉네임 수정">✏️</button>
           </div>
         </div>
-
-        <div class="timer-bar-track"><div id="timer-bar-fill" class="timer-bar-fill"></div></div>
 
         <div id="result-banner" class="board-banner">
           <span class="banner-text" id="result-text">흑 승리!</span>
@@ -460,6 +599,88 @@
     </section>
   </main>
 
+  <div id="mg-backdrop" class="mg-backdrop">
+    <div class="mg-card">
+      <div class="mg-header">
+        <span class="mg-kicker" id="mg-kicker">FIRST TURN ROULETTE</span>
+        <h2 class="mg-title" id="mg-title">선공 정하기 룰렛!</h2>
+        <p class="mg-desc" id="mg-desc">잠시 후 오늘의 선공 결정 게임이 정해집니다.</p>
+      </div>
+
+      <div id="mg-roulette-panel" class="mg-panel show">
+        <div class="roulette-stage">
+          <div class="roulette-pointer"></div>
+          <div id="roulette-wheel" class="roulette-wheel">
+            <svg viewBox="0 0 200 200" width="100%" height="100%">
+              <path d="M100,100 L100,0 A100,100 0 0,1 186.6,150 Z" fill="#8b4513"/>
+              <path d="M100,100 L186.6,150 A100,100 0 0,1 13.4,150 Z" fill="#b45309"/>
+              <path d="M100,100 L13.4,150 A100,100 0 0,1 100,0 Z" fill="#5c2d0c"/>
+              <line x1="100" y1="100" x2="100" y2="0" stroke="#fde68a" stroke-width="2" stroke-opacity="0.5"/>
+              <line x1="100" y1="100" x2="186.6" y2="150" stroke="#fde68a" stroke-width="2" stroke-opacity="0.5"/>
+              <line x1="100" y1="100" x2="13.4" y2="150" stroke="#fde68a" stroke-width="2" stroke-opacity="0.5"/>
+              <g transform="rotate(60 100 100)">
+                <text x="100" y="34" text-anchor="middle" font-size="22">⚫</text>
+                <text x="100" y="54" text-anchor="middle" font-size="11" font-weight="800" fill="#fef3c7">돌 가리기</text>
+              </g>
+              <g transform="rotate(180 100 100)">
+                <text x="100" y="34" text-anchor="middle" font-size="22">⏱️</text>
+                <text x="100" y="54" text-anchor="middle" font-size="11" font-weight="800" fill="#fef3c7">3.00초</text>
+              </g>
+              <g transform="rotate(300 100 100)">
+                <text x="100" y="34" text-anchor="middle" font-size="22">🎯</text>
+                <text x="100" y="54" text-anchor="middle" font-size="11" font-weight="800" fill="#fef3c7">화점 붙이기</text>
+              </g>
+            </svg>
+          </div>
+          <div class="roulette-hub">☕</div>
+        </div>
+        <div id="roulette-picked-badge" class="roulette-picked-badge">룰렛 회전 중...</div>
+      </div>
+
+      <div id="mg-nigiri-panel" class="mg-panel">
+        <div id="nigiri-tray" class="nigiri-tray"></div>
+        <div id="nigiri-host-controls" class="nigiri-btn-grid" style="display:none;">
+          <button class="nigiri-choice-btn" data-count="1">1개 (홀)</button>
+          <button class="nigiri-choice-btn" data-count="2">2개 (짝)</button>
+          <button class="nigiri-choice-btn" data-count="3">3개 (홀)</button>
+          <button class="nigiri-choice-btn" data-count="4">4개 (짝)</button>
+          <button class="nigiri-choice-btn" data-count="5">5개 (홀)</button>
+          <button class="nigiri-choice-btn" data-count="6">6개 (짝)</button>
+        </div>
+        <div id="nigiri-guest-controls" class="nigiri-oe-grid" style="display:none;">
+          <button class="nigiri-choice-btn nigiri-oe-btn" data-oe="odd">⚪ 홀수!</button>
+          <button class="nigiri-choice-btn nigiri-oe-btn" data-oe="even">⚫ 짝수!</button>
+        </div>
+      </div>
+
+      <div id="mg-stopwatch-panel" class="mg-panel">
+        <div id="sw-display" class="sw-display">0.00초</div>
+        <button id="sw-action-btn" class="btn-primary">⏱️ 시작하기</button>
+      </div>
+
+      <div id="mg-flick-panel" class="mg-panel">
+        <div id="flick-wind-badge" class="flick-wind-badge">🍃 바람: 0%</div>
+        <div class="flick-stage">
+          <div class="flick-canvas-wrap"><canvas id="mg-flick-canvas"></canvas></div>
+          <div class="v-power-wrap">
+            <div class="v-power-track">
+              <div id="flick-power-fill" class="v-power-fill"></div>
+              <div id="flick-power-thumb" class="v-power-thumb"></div>
+            </div>
+            <span id="flick-power-pct" class="v-power-pct">0%</span>
+          </div>
+        </div>
+        <button id="flick-action-btn" class="btn-primary">🎯 지금 튕기기!</button>
+      </div>
+
+      <div id="mg-status" class="mg-status">상대방과 준비 중...</div>
+      <div id="mg-result-box" class="mg-result-box">
+        <strong id="mg-result-text" style="color:#fffbeb; font-size:1.02rem;"></strong>
+        <button id="mg-start-omok-btn" class="btn-primary" style="padding:10px 14px;">⚫ 바로 오목 시작하기</button>
+      </div>
+    </div>
+  </div>
+
   <div id="victory-backdrop" class="victory-backdrop">
     <div class="victory-card">
       <div class="victory-rays"></div>
@@ -495,21 +716,27 @@
 
   <script>
     (() => {
-      // ★ 본인의 GitHub Pages 주소를 여기에 입력하세요!
-      const GITHUB_URL = "https://본인아이디.github.io/저장소이름/";
+      const GITHUB_URL = "https://hb3128.github.io/omok/";
 
       const BOARD_SIZE = 15, EMPTY = 0, BLACK = 1, WHITE = 2;
       const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
       const TOPIC_PREFIX = "omok-kr-v2/";
-      const TURN_LIMIT_MS = 15000;
       const BROKERS = [
         { name: "EMQX(8084)", url: "wss://broker.emqx.io:8084/mqtt" },
         { name: "HiveMQ(8884)", url: "wss://broker.hivemq.com:8884/mqtt" },
         { name: "Eclipse(443)", url: "wss://mqtt.eclipseprojects.io:443/mqtt" },
       ];
+      const MG_GAMES = ["nigiri", "stopwatch", "flick"];
+      const MG_META = {
+        nigiri: { title: "⚫ 돌 가리기 (홀·짝)", desc: "한 명이 돌을 쥐고, 상대가 홀/짝을 맞춥니다!" },
+        stopwatch: { title: "⏱️ 3.00초 맞추기", desc: "1초 뒤 숫자가 숨겨집니다. 3.00초에 딱 멈추세요!" },
+        flick: { title: "🎯 화점에 딱 붙이기", desc: "바람 세기와 세로 게이지를 보고 화점에 가깝게 튕기세요!" },
+      };
 
       const $ = (id) => document.getElementById(id);
       const lobbyScreen = $("lobby-screen"), gameScreen = $("game-screen"), inviteBox = $("invite-box");
+      const lobbySub = $("lobby-sub"), lobbyNormalControls = $("lobby-normal-controls"), lobbyGuestControls = $("lobby-guest-controls");
+      const guestRoomLabel = $("guest-room-label"), guestEnterBtn = $("guest-enter-btn"), guestCancelBtn = $("guest-cancel-btn");
       const inviteUrlInput = $("invite-url-input"), roomCodeLabel = $("room-code-label");
       const lobbyLocalWarn = $("lobby-local-warn"), inviteLocalWarn = $("invite-local-warn");
       const nickInput = $("nick-input"), joinCodeInput = $("join-code-input");
@@ -520,10 +747,19 @@
       const cardBlack = $("card-black"), cardWhite = $("card-white");
       const nameBlack = $("name-black"), nameWhite = $("name-white"), subBlack = $("sub-black"), subWhite = $("sub-white");
       const editBlackBtn = $("edit-black-btn"), editWhiteBtn = $("edit-white-btn");
-      const ruleBadge = $("rule-badge"), moveCountEl = $("move-count"), turnTimerEl = $("turn-timer"), timerBarFill = $("timer-bar-fill");
+      const ruleBadge = $("rule-badge"), moveCountEl = $("move-count");
       const turnHint = $("turn-hint"), resultBanner = $("result-banner"), resultText = $("result-text"), confirmTapToggle = $("confirm-tap-toggle");
       const undoBtn = $("undo-btn"), rematchBtn = $("rematch-btn"), bannerRematchBtn = $("banner-rematch-btn"), resignBtn = $("resign-btn"), leaveBtn = $("leave-btn");
       const chatCard = $("chat-card"), chatMessages = $("chat-messages"), chatInput = $("chat-input"), chatSendBtn = $("chat-send-btn");
+
+      const mgBackdrop = $("mg-backdrop"), mgKicker = $("mg-kicker"), mgTitle = $("mg-title"), mgDesc = $("mg-desc");
+      const mgRoulettePanel = $("mg-roulette-panel"), rouletteWheel = $("roulette-wheel"), roulettePickedBadge = $("roulette-picked-badge");
+      const mgNigiriPanel = $("mg-nigiri-panel"), nigiriTray = $("nigiri-tray"), nigiriHostControls = $("nigiri-host-controls"), nigiriGuestControls = $("nigiri-guest-controls");
+      const mgStopwatchPanel = $("mg-stopwatch-panel"), swDisplay = $("sw-display"), swActionBtn = $("sw-action-btn");
+      const mgFlickPanel = $("mg-flick-panel"), flickWindBadge = $("flick-wind-badge"), flickCanvas = $("mg-flick-canvas"), flickCtx = flickCanvas.getContext("2d");
+      const flickPowerFill = $("flick-power-fill"), flickPowerThumb = $("flick-power-thumb"), flickPowerPct = $("flick-power-pct"), flickActionBtn = $("flick-action-btn");
+      const mgStatus = $("mg-status"), mgResultBox = $("mg-result-box"), mgResultText = $("mg-result-text"), mgStartOmokBtn = $("mg-start-omok-btn");
+
       const victoryBackdrop = $("victory-backdrop"), vEmblem = $("v-emblem"), vKicker = $("v-kicker"), vTitle = $("v-title"), vSub = $("v-sub");
       const vBlackSide = $("v-black-side"), vWhiteSide = $("v-white-side"), vBlackName = $("v-black-name"), vWhiteName = $("v-white-name");
       const vMoves = $("v-moves"), vRule = $("v-rule"), vRematchBtn = $("v-rematch-btn"), vInspectBtn = $("v-inspect-btn"), vLeaveBtn = $("v-leave-btn");
@@ -536,8 +772,33 @@
       if (isLocalOrigin && !hasCustomGithubUrl) lobbyLocalWarn.classList.add("show");
 
       let client = null, connectTimeout = null, helloInterval = null, victoryTimer = null;
-      let turnTimerInterval = null, rafId = null, heroRafId = null, confettiRafId = null;
-      let soundEnabled = true, audioCtx = null;
+      let rafId = null, heroRafId = null, confettiRafId = null, pendingInviteRoom = "";
+      let mgBag = [], lastMgGame = "";
+      try { lastMgGame = localStorage.getItem("omok_last_mg") || ""; } catch (_) {}
+
+      function pickRandomMiniGame() {
+        if (mgBag.length === 0) {
+          mgBag = [...MG_GAMES];
+          for (let i = mgBag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [mgBag[i], mgBag[j]] = [mgBag[j], mgBag[i]];
+          }
+          if (mgBag[mgBag.length - 1] === lastMgGame) {
+            [mgBag[0], mgBag[mgBag.length - 1]] = [mgBag[mgBag.length - 1], mgBag[0]];
+          }
+        }
+        const picked = mgBag.pop();
+        lastMgGame = picked;
+        try { localStorage.setItem("omok_last_mg", picked); } catch (_) {}
+        return picked;
+      }
+
+      function createFlickParams() {
+        return {
+          targetRatio: Number((0.56 + Math.random() * 0.24).toFixed(3)),
+          wind: Number(((Math.random() * 0.24) - 0.12).toFixed(3)),
+        };
+      }
 
       const state = {
         mode: "lobby", role: null, rule: "renju", roomId: "", brokerIdx: 0, myId: "", oppId: "",
@@ -545,88 +806,590 @@
         localBlackNick: "플레이어 1", localWhiteNick: "플레이어 2",
         board: createEmptyBoard(), moves: [], turn: BLACK, hostColor: BLACK, myColor: BLACK,
         winner: 0, winLine: [], forbidden: createEmptyBoolBoard(), hover: null, pendingTap: null,
-        anim: null, winAnim: null, turnDeadline: 0, lastBeepSec: 4, timeoutSent: false,
+        anim: null, winActionAnim: null,
         rematchSent: false, rematchReceived: false, connected: false,
+        inMiniGame: false, firstTurnDecided: false,
+      };
+
+      const mg = {
+        game: "nigiri", myChoice: null, oppChoice: null, resolved: false,
+        rouletteTimers: [], autoStartTimer: null,
+        swRunning: false, swStart: 0, swRaf: null,
+        flickParams: createFlickParams(),
+        flickPower: 0, flickRaf: null, flickShotAnim: null, flickShotsReveal: null,
+        localTurn: 1,
       };
 
       if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) confirmTapToggle.checked = true;
       if (state.myNick) nickInput.value = state.myNick;
 
-      // 15초 턴 제한 타이머
-      function stopTurnTimer(resetDisplay = false) {
-        clearInterval(turnTimerInterval);
-        turnTimerInterval = null;
-        if (resetDisplay) {
-          turnTimerEl.textContent = "15초"; turnTimerEl.className = "timer-pill paused";
-          timerBarFill.style.width = "100%"; timerBarFill.className = "timer-bar-fill";
-        } else if (state.winner !== 0) {
-          turnTimerEl.textContent = "종료"; turnTimerEl.className = "timer-pill paused";
-          timerBarFill.style.width = "0%"; timerBarFill.className = "timer-bar-fill";
+      function stopMiniGameLoops() {
+        mg.rouletteTimers.forEach(clearTimeout);
+        mg.rouletteTimers = [];
+        clearTimeout(mg.autoStartTimer);
+        if (mg.swRaf) { cancelAnimationFrame(mg.swRaf); mg.swRaf = null; }
+        if (mg.flickRaf) { cancelAnimationFrame(mg.flickRaf); mg.flickRaf = null; }
+        mg.swRunning = false;
+      }
+
+      function hideMiniGameModal() {
+        stopMiniGameLoops();
+        state.inMiniGame = false;
+        mgBackdrop.classList.remove("show");
+        updateUI();
+      }
+
+      function startMiniGameRoulette(chosenGame, params = null) {
+        stopMiniGameLoops();
+        state.inMiniGame = true;
+        mg.game = MG_GAMES.includes(chosenGame) ? chosenGame : pickRandomMiniGame();
+        mg.flickParams = params || createFlickParams();
+        mg.myChoice = null;
+        mg.oppChoice = null;
+        mg.resolved = false;
+        mg.localTurn = 1;
+
+        mgBackdrop.classList.add("show");
+        mgKicker.textContent = "FIRST TURN ROULETTE";
+        mgTitle.textContent = "선공 정하기 룰렛!";
+        mgDesc.textContent = "3가지 미니게임 중 랜덤으로 결정됩니다.";
+        mgStatus.style.display = "none";
+        mgResultBox.classList.remove("show");
+
+        [mgNigiriPanel, mgStopwatchPanel, mgFlickPanel].forEach((p) => p.classList.remove("show"));
+        mgRoulettePanel.classList.add("show");
+        roulettePickedBadge.textContent = "룰렛 회전 중...";
+
+        rouletteWheel.style.transition = "none";
+        rouletteWheel.style.transform = "rotate(0deg)";
+
+        const idx = MG_GAMES.indexOf(mg.game);
+        const centerAngle = idx * 120 + 60;
+        const targetDeg = 360 * 5 + (360 - centerAngle) + ((idx * 17) % 24 - 12);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            rouletteWheel.style.transition = "transform 2.45s cubic-bezier(0.12, 0.86, 0.18, 1)";
+            rouletteWheel.style.transform = `rotate(${targetDeg}deg)`;
+          });
+        });
+
+        [120, 260, 420, 620, 860, 1140, 1460, 1840].forEach((ms) => {
+          mg.rouletteTimers.push(setTimeout(() => { if (soundEnabled) playTone("triangle", 640, 420, 0.04, 0.08); }, ms));
+        });
+
+        mg.rouletteTimers.push(setTimeout(() => {
+          roulettePickedBadge.textContent = `결정! ${MG_META[mg.game].title}`;
+          if (soundEnabled) playTone("sine", 784, 1046, 0.18, 0.12);
+        }, 2480));
+
+        mg.rouletteTimers.push(setTimeout(() => {
+          mgRoulettePanel.classList.remove("show");
+          openSelectedMiniGame(mg.game, mg.flickParams);
+        }, 3150));
+
+        updateUI();
+      }
+
+      function openSelectedMiniGame(game, params = null) {
+        mg.game = game;
+        if (params) mg.flickParams = params;
+        else if (state.mode === "local") mg.flickParams = createFlickParams();
+        mg.myChoice = null;
+        mg.oppChoice = null;
+        mg.resolved = false;
+        mg.localTurn = 1;
+        mgKicker.textContent = "선공(흑돌) 결정전";
+        mgTitle.textContent = MG_META[game].title;
+        mgDesc.textContent = MG_META[game].desc;
+        mgStatus.style.display = "block";
+        mgResultBox.classList.remove("show");
+
+        [mgRoulettePanel, mgNigiriPanel, mgStopwatchPanel, mgFlickPanel].forEach((p) => p.classList.remove("show"));
+
+        if (game === "nigiri") setupNigiriPanel();
+        else if (game === "stopwatch") setupStopwatchPanel();
+        else if (game === "flick") setupFlickPanel();
+      }
+
+      function setupNigiriPanel() {
+        mgNigiriPanel.classList.add("show");
+        nigiriTray.innerHTML = `<span style="color:var(--muted); font-size:0.86rem;">선택이 끝나면 이곳에 돌이 공개됩니다</span>`;
+        document.querySelectorAll(".nigiri-choice-btn").forEach((b) => { b.disabled = false; b.classList.remove("picked"); });
+
+        if (state.mode === "local") {
+          nigiriHostControls.style.display = "grid";
+          nigiriGuestControls.style.display = "none";
+          mgStatus.textContent = `[1단계] ${state.localBlackNick}님이 몰래 돌 개수를 고르세요!`;
+        } else if (state.role === "host") {
+          nigiriHostControls.style.display = "grid";
+          nigiriGuestControls.style.display = "none";
+          mgStatus.textContent = "상대방 몰래 손에 쥘 돌 개수를 선택하세요.";
+        } else {
+          nigiriHostControls.style.display = "none";
+          nigiriGuestControls.style.display = "grid";
+          mgStatus.textContent = `${state.oppNick}님이 쥔 돌이 홀수인지 짝수인지 맞춰보세요!`;
         }
       }
 
-      function startTurnTimer() {
-        stopTurnTimer(false);
-        if (!(state.winner === 0 && (state.mode === "local" || (state.mode === "online" && state.connected)))) {
-          stopTurnTimer(true);
-          return;
-        }
-        state.turnDeadline = Date.now() + TURN_LIMIT_MS;
-        state.lastBeepSec = 4;
-        state.timeoutSent = false;
-        updateTimerTick();
-        turnTimerInterval = setInterval(updateTimerTick, 100);
-      }
-
-      function updateTimerTick() {
-        if (state.winner !== 0 || (state.mode === "online" && !state.connected)) {
-          stopTurnTimer(state.winner === 0);
-          return;
-        }
-        const msLeft = state.turnDeadline - Date.now();
-        const secCeil = Math.max(0, Math.ceil(msLeft / 1000));
-        const pct = Math.max(0, Math.min(100, (msLeft / TURN_LIMIT_MS) * 100));
-        turnTimerEl.textContent = `${secCeil}초`;
-        timerBarFill.style.width = `${pct}%`;
-
-        const lvl = secCeil <= 3 ? "danger" : (secCeil <= 5 ? "warn" : "");
-        turnTimerEl.className = "timer-pill" + (lvl ? " " + lvl : "");
-        timerBarFill.className = "timer-bar-fill" + (lvl ? " " + lvl : "");
-
-        if (secCeil >= 1 && secCeil <= 3 && secCeil < state.lastBeepSec) {
-          state.lastBeepSec = secCeil;
-          if (canLocalPlayerAct()) playTickSound(secCeil === 1);
-        }
-
-        if (msLeft <= 0) {
+      document.querySelectorAll("#nigiri-host-controls .nigiri-choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (mg.resolved) return;
+          const count = Number(btn.dataset.count);
           if (state.mode === "local") {
-            const names = getPlayerNames();
-            const loserName = state.turn === BLACK ? names.black : names.white;
-            handleTimeoutLoss(state.turn, `${loserName}님이 15초를 초과하여 패배했습니다.`);
-          } else if (state.mode === "online") {
-            if (state.turn === state.myColor && !state.timeoutSent) {
-              state.timeoutSent = true;
-              publishToPeer({ type: "timeout", loserColor: state.myColor, moveIndex: state.moves.length });
-              handleTimeoutLoss(state.myColor, "15초 시간 초과로 패배했습니다.");
-            } else if (state.turn !== state.myColor && msLeft <= -2500 && !state.timeoutSent) {
-              state.timeoutSent = true;
-              handleTimeoutLoss(state.turn, `${state.oppNick || "상대방"}님이 시간 초과하여 승리했습니다!`);
-            }
+            mg.myChoice = { count };
+            nigiriHostControls.style.display = "none";
+            nigiriGuestControls.style.display = "grid";
+            mgStatus.textContent = `[2단계] ${state.localWhiteNick}님이 홀수 / 짝수를 고르세요!`;
+            return;
           }
+          if (mg.myChoice !== null) return;
+          mg.myChoice = { count };
+          document.querySelectorAll("#nigiri-host-controls .nigiri-choice-btn").forEach((b) => { b.disabled = true; });
+          btn.classList.add("picked");
+          mgStatus.textContent = mg.oppChoice ? "양쪽 선택 완료! 공개 중..." : `${count}개 선택 완료! ${state.oppNick}님의 선택을 기다리는 중...`;
+          publishToPeer({ type: "mg_choice", game: "nigiri", choice: mg.myChoice });
+          tryResolveMiniGame();
+        });
+      });
+
+      document.querySelectorAll("#nigiri-guest-controls .nigiri-choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (mg.resolved) return;
+          const guess = btn.dataset.oe;
+          if (state.mode === "local") {
+            mg.oppChoice = { guess };
+            document.querySelectorAll("#nigiri-guest-controls .nigiri-choice-btn").forEach((b) => { b.disabled = true; });
+            btn.classList.add("picked");
+            resolveLocalNigiri();
+            return;
+          }
+          if (mg.myChoice !== null) return;
+          mg.myChoice = { guess };
+          document.querySelectorAll("#nigiri-guest-controls .nigiri-choice-btn").forEach((b) => { b.disabled = true; });
+          btn.classList.add("picked");
+          mgStatus.textContent = mg.oppChoice ? "양쪽 선택 완료! 공개 중..." : `'${guess === "odd" ? "홀수" : "짝수"}' 선택 완료! ${state.oppNick}님을 기다리는 중...`;
+          publishToPeer({ type: "mg_choice", game: "nigiri", choice: mg.myChoice });
+          tryResolveMiniGame();
+        });
+      });
+
+      function renderNigiriReveal(count) {
+        nigiriTray.innerHTML = "";
+        for (let i = 0; i < count; i++) {
+          const st = document.createElement("div");
+          st.className = "nigiri-stone";
+          st.style.animationDelay = `${i * 80}ms`;
+          nigiriTray.appendChild(st);
         }
       }
 
-      function handleTimeoutLoss(loserColor, reasonText) {
-        if (state.winner !== 0) return;
-        stopTurnTimer(false);
-        state.winner = loserColor === BLACK ? WHITE : BLACK;
-        if (state.mode === "local" || state.winner === state.myColor) playWinSound();
-        updateUI(); drawBoard();
-        appendChat("", reasonText, "sys");
-        showVictoryModal(reasonText);
+      function resolveLocalNigiri() {
+        mg.resolved = true;
+        const count = mg.myChoice.count, guess = mg.oppChoice.guess;
+        const isOdd = count % 2 === 1;
+        const p2Correct = (isOdd && guess === "odd") || (!isOdd && guess === "even");
+        renderNigiriReveal(count);
+        const winnerName = p2Correct ? state.localWhiteNick : state.localBlackNick;
+        if (p2Correct) { const tmp = state.localBlackNick; state.localBlackNick = state.localWhiteNick; state.localWhiteNick = tmp; }
+        finishMiniGameUI(`${count}개(${isOdd ? "홀" : "짝"}) · ${state.localWhiteNick} 추측: ${guess === "odd" ? "홀" : "짝"}`, `${winnerName}님이 흑돌(선공)입니다!`);
       }
 
-      // 이모티콘 실시간 시각 효과
+      function setupStopwatchPanel() {
+        mgStopwatchPanel.classList.add("show");
+        mg.swRunning = false;
+        if (mg.swRaf) { cancelAnimationFrame(mg.swRaf); mg.swRaf = null; }
+        swDisplay.classList.remove("blind");
+        swDisplay.textContent = "0.00초";
+        swActionBtn.disabled = false;
+        swActionBtn.textContent = state.mode === "local" ? `⏱️ ${state.localBlackNick} 시작하기` : "⏱️ 시작하기";
+        mgStatus.textContent = state.mode === "local"
+          ? `${state.localBlackNick}님 차례입니다. 시작을 누르고 3.00초에 멈추세요!`
+          : "시작을 누르면 1.00초 뒤 숫자가 가려집니다. 3.00초에 멈추세요!";
+      }
+
+      swActionBtn.addEventListener("click", () => {
+        if (mg.resolved) return;
+        if (!mg.swRunning) {
+          mg.swRunning = true;
+          mg.swStart = performance.now();
+          swDisplay.classList.remove("blind");
+          swActionBtn.textContent = "🛑 지금 멈추기!";
+          const tickSw = (now) => {
+            if (!mg.swRunning) return;
+            const sec = (now - mg.swStart) / 1000;
+            if (sec >= 1.0) {
+              swDisplay.classList.add("blind");
+              swDisplay.textContent = "?.??초";
+            } else {
+              swDisplay.textContent = `${sec.toFixed(2)}초`;
+            }
+            mg.swRaf = requestAnimationFrame(tickSw);
+          };
+          mg.swRaf = requestAnimationFrame(tickSw);
+        } else {
+          mg.swRunning = false;
+          if (mg.swRaf) { cancelAnimationFrame(mg.swRaf); mg.swRaf = null; }
+          const elapsedMs = Math.round(performance.now() - mg.swStart);
+          const diff = Math.abs(elapsedMs - 3000);
+          swDisplay.classList.remove("blind");
+          swDisplay.textContent = `${(elapsedMs / 1000).toFixed(2)}초`;
+
+          if (state.mode === "local") {
+            if (mg.localTurn === 1) {
+              mg.myChoice = { elapsedMs, diff };
+              mg.localTurn = 2;
+              swActionBtn.disabled = true;
+              mgStatus.textContent = `${state.localBlackNick} 기록: ${(elapsedMs / 1000).toFixed(2)}초! 잠시 후 ${state.localWhiteNick}님 차례...`;
+              setTimeout(() => {
+                if (!mg.resolved && state.inMiniGame) {
+                  swDisplay.textContent = "0.00초";
+                  swActionBtn.disabled = false;
+                  swActionBtn.textContent = `⏱️ ${state.localWhiteNick} 시작하기`;
+                  mgStatus.textContent = `${state.localWhiteNick}님 차례입니다. 3.00초에 맞춰보세요!`;
+                }
+              }, 1100);
+            } else {
+              mg.oppChoice = { elapsedMs, diff };
+              swActionBtn.disabled = true;
+              resolveLocalStopwatch();
+            }
+            return;
+          }
+
+          mg.myChoice = { elapsedMs, diff };
+          swActionBtn.disabled = true;
+          swActionBtn.textContent = `완료 (${(elapsedMs / 1000).toFixed(2)}초)`;
+          mgStatus.textContent = mg.oppChoice
+            ? "양쪽 기록 완료! 결과 확인 중..."
+            : `내 기록: ${(elapsedMs / 1000).toFixed(2)}초 (오차 ${(diff / 1000).toFixed(2)}초) · ${state.oppNick}님 대기 중...`;
+          publishToPeer({ type: "mg_choice", game: "stopwatch", choice: mg.myChoice });
+          tryResolveMiniGame();
+        }
+      });
+
+      function resolveLocalStopwatch() {
+        mg.resolved = true;
+        const c1 = mg.myChoice, c2 = mg.oppChoice;
+        const summary = `${state.localBlackNick}: ${(c1.elapsedMs / 1000).toFixed(2)}초 vs ${state.localWhiteNick}: ${(c2.elapsedMs / 1000).toFixed(2)}초`;
+        if (c1.diff === c2.diff) {
+          mgStatus.textContent = `완벽한 동점! (${summary}) 다시 재세요!`;
+          setTimeout(() => { if (state.inMiniGame) openSelectedMiniGame("stopwatch"); }, 1400);
+          return;
+        }
+        const p2Wins = c2.diff < c1.diff;
+        const winnerName = p2Wins ? state.localWhiteNick : state.localBlackNick;
+        if (p2Wins) { const tmp = state.localBlackNick; state.localBlackNick = state.localWhiteNick; state.localWhiteNick = tmp; }
+        finishMiniGameUI(summary, `${winnerName}님이 흑돌(선공)입니다!`);
+      }
+
+      // ---- 2-C: 화점에 딱 붙이기 (세로 게이지 + 바람 + 가변 화점) ----
+      const FLICK_START = 0.10, FLICK_FALL = 0.93;
+      function resizeFlickCanvas() {
+        const w = flickCanvas.clientWidth, h = flickCanvas.clientHeight;
+        if (!w || !h) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        flickCanvas.width = Math.round(w * dpr); flickCanvas.height = Math.round(h * dpr);
+        flickCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function updateWindBadge() {
+        const windPct = Math.round(mg.flickParams.wind * 100);
+        if (Math.abs(windPct) < 2) {
+          flickWindBadge.textContent = "🍃 바람: 고요함 (0%)";
+          flickWindBadge.style.color = "#d1fae5";
+        } else if (windPct > 0) {
+          flickWindBadge.textContent = `🌬️ 순풍 +${windPct}% (더 멀리 굴러감 →)`;
+          flickWindBadge.style.color = "#fde68a";
+        } else {
+          flickWindBadge.textContent = `🌬️ 역풍 ${windPct}% (덜 굴러감 ←)`;
+          flickWindBadge.style.color = "#93c5fd";
+        }
+      }
+
+      function setupFlickPanel() {
+        mgFlickPanel.classList.add("show");
+        mg.flickShotAnim = null;
+        mg.flickShotsReveal = null;
+        flickActionBtn.disabled = false;
+        flickActionBtn.textContent = state.mode === "local" ? `🎯 ${state.localBlackNick} 튕기기!` : "🎯 지금 튕기기!";
+        updateWindBadge();
+        mgStatus.textContent = state.mode === "local"
+          ? `${state.localBlackNick}님 차례! 세로 게이지와 바람을 계산해 튕기세요.`
+          : "오른쪽 세로 게이지가 변속으로 움직입니다. 바람을 계산해 튕기세요!";
+
+        setTimeout(resizeFlickCanvas, 20);
+        const startLoopAt = performance.now();
+        if (mg.flickRaf) cancelAnimationFrame(mg.flickRaf);
+        const loop = (now) => {
+          if (!state.inMiniGame || mg.game !== "flick") { mg.flickRaf = null; return; }
+          if (!mg.flickShotAnim && !mg.flickShotsReveal && !flickActionBtn.disabled) {
+            const dt = now - startLoopAt;
+            // 살짝 변속이 들어간 세로 게이지 (0 ~ 1)
+            mg.flickPower = 0.5 - 0.5 * Math.cos(dt * 0.0066 + Math.sin(dt * 0.0021) * 0.85);
+            const pctStr = `${(mg.flickPower * 100).toFixed(0)}%`;
+            flickPowerFill.style.height = `${(mg.flickPower * 100).toFixed(1)}%`;
+            flickPowerThumb.style.bottom = `calc(${(mg.flickPower * 100).toFixed(1)}% - 1.5px)`;
+            flickPowerPct.textContent = pctStr;
+          }
+          drawFlickLane(now);
+          mg.flickRaf = requestAnimationFrame(loop);
+        };
+        mg.flickRaf = requestAnimationFrame(loop);
+      }
+
+      function drawFlickLane(now) {
+        const w = flickCanvas.clientWidth, h = flickCanvas.clientHeight;
+        if (!w || !h) return;
+        const { targetRatio, wind } = mg.flickParams;
+
+        const bg = flickCtx.createLinearGradient(0, 0, w, 0);
+        bg.addColorStop(0, "#e3b963"); bg.addColorStop(0.91, "#d8aa50");
+        bg.addColorStop(0.93, "#8a5a19"); bg.addColorStop(1, "#2a1608");
+        flickCtx.fillStyle = bg;
+        flickCtx.fillRect(0, 0, w, h);
+
+        // 바둑판 격자선
+        flickCtx.strokeStyle = "rgba(58, 40, 16, 0.42)";
+        flickCtx.lineWidth = 1;
+        [0.2, 0.4, 0.6, 0.8].forEach((ry) => {
+          flickCtx.beginPath(); flickCtx.moveTo(10, h * ry); flickCtx.lineTo(w * FLICK_FALL, h * ry); flickCtx.stroke();
+        });
+        [0.10, 0.28, 0.46, 0.64, 0.82].forEach((rx) => {
+          flickCtx.beginPath(); flickCtx.moveTo(w * rx, 12); flickCtx.lineTo(w * rx, h - 12); flickCtx.stroke();
+        });
+
+        // 움직이는 바람 효과선
+        if (Math.abs(wind) >= 0.02) {
+          const dir = wind > 0 ? 1 : -1;
+          const speed = (0.04 + Math.abs(wind) * 0.6) * dir;
+          flickCtx.save();
+          flickCtx.strokeStyle = wind > 0 ? "rgba(254, 243, 199, 0.35)" : "rgba(147, 197, 253, 0.35)";
+          flickCtx.lineWidth = 1.5;
+          for (let i = 0; i < 4; i++) {
+            const raw = ((now * speed * 0.002 + i * 0.27) % 1 + 1) % 1;
+            const wx = 14 + raw * (w * 0.82);
+            const wy = h * (0.18 + i * 0.21);
+            flickCtx.beginPath(); flickCtx.moveTo(wx - 12 * dir, wy); flickCtx.lineTo(wx + 12 * dir, wy); flickCtx.stroke();
+          }
+          flickCtx.restore();
+        }
+
+        // 낭떠러지 경계선
+        flickCtx.strokeStyle = "rgba(220, 38, 38, 0.78)";
+        flickCtx.setLineDash([4, 3]);
+        flickCtx.beginPath(); flickCtx.moveTo(w * FLICK_FALL, 8); flickCtx.lineTo(w * FLICK_FALL, h - 8); flickCtx.stroke();
+        flickCtx.setLineDash([]);
+
+        // 목표 화점 (가변 위치)
+        const tx = w * targetRatio, ty = h * 0.5;
+        flickCtx.strokeStyle = "rgba(245, 158, 11, 0.72)"; flickCtx.lineWidth = 2;
+        flickCtx.beginPath(); flickCtx.arc(tx, ty, 19, 0, Math.PI * 2); flickCtx.stroke();
+        flickCtx.strokeStyle = "rgba(254, 240, 138, 0.5)"; flickCtx.lineWidth = 1.2;
+        flickCtx.beginPath(); flickCtx.arc(tx, ty, 11, 0, Math.PI * 2); flickCtx.stroke();
+        flickCtx.fillStyle = "#1c1008";
+        flickCtx.beginPath(); flickCtx.arc(tx, ty, 4.8, 0, Math.PI * 2); flickCtx.fill();
+
+        const stoneR = 13.5;
+        if (mg.flickShotsReveal) {
+          mg.flickShotsReveal.forEach((shot) => {
+            const sx = w * Math.min(0.97, shot.ratio), sy = shot.y;
+            drawStoneTo(flickCtx, sx, sy, stoneR, shot.color, shot.fellOff ? 0.45 : 1, 1, shot.isWinner ? "#fde047" : null);
+            flickCtx.fillStyle = "#111";
+            flickCtx.font = "700 10.5px Pretendard, sans-serif";
+            flickCtx.textAlign = "center";
+            flickCtx.fillText(shot.label, sx, sy + (shot.y < ty ? -19 : 25));
+          });
+        } else if (mg.flickShotAnim) {
+          const sa = mg.flickShotAnim;
+          const t = Math.min(1, (now - sa.start) / sa.duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const curRatio = FLICK_START + (sa.finalRatio - FLICK_START) * ease;
+          const alpha = sa.fellOff && curRatio > FLICK_FALL ? Math.max(0.25, 1 - (curRatio - FLICK_FALL) * 10) : 1;
+          const dropY = sa.fellOff && curRatio > FLICK_FALL ? (curRatio - FLICK_FALL) * 200 : 0;
+          drawStoneTo(flickCtx, w * curRatio, ty + dropY, stoneR, sa.color, alpha, 1);
+        } else {
+          drawStoneTo(flickCtx, w * FLICK_START, ty, stoneR, state.mode === "online" ? state.myColor : (mg.localTurn === 1 ? BLACK : WHITE), 1, 1);
+        }
+      }
+
+      flickActionBtn.addEventListener("click", () => {
+        if (mg.resolved || flickActionBtn.disabled) return;
+        flickActionBtn.disabled = true;
+        const { targetRatio, wind } = mg.flickParams;
+        const power = mg.flickPower;
+        const finalRatio = FLICK_START + Math.max(0.02, power * 0.86 + wind);
+        const fellOff = finalRatio > FLICK_FALL;
+        const dist = fellOff ? 9999 : Math.round(Math.abs(finalRatio - targetRatio) * 1000);
+        const shotColor = state.mode === "online" ? state.myColor : (mg.localTurn === 1 ? BLACK : WHITE);
+
+        mg.flickShotAnim = { finalRatio, fellOff, color: shotColor, start: performance.now(), duration: 880 };
+        if (soundEnabled) playStoneSound();
+
+        setTimeout(() => {
+          if (!state.inMiniGame || mg.game !== "flick") return;
+          if (state.mode === "local") {
+            if (mg.localTurn === 1) {
+              mg.myChoice = { finalRatio, fellOff, dist };
+              mg.localTurn = 2;
+              mg.flickShotAnim = null;
+              flickActionBtn.disabled = false;
+              flickActionBtn.textContent = `🎯 ${state.localWhiteNick} 튕기기!`;
+              mgStatus.textContent = fellOff
+                ? `${state.localBlackNick}님은 판 밖으로 떨어졌습니다! ${state.localWhiteNick}님 차례!`
+                : `${state.localBlackNick}님 완료! 이제 ${state.localWhiteNick}님 차례!`;
+            } else {
+              mg.oppChoice = { finalRatio, fellOff, dist };
+              resolveLocalFlick();
+            }
+            return;
+          }
+
+          mg.myChoice = { finalRatio, fellOff, dist };
+          flickActionBtn.textContent = fellOff ? "앗! 판 밖 이탈!" : `착지 완료 (오차 ${(dist / 10).toFixed(1)})`;
+          mgStatus.textContent = mg.oppChoice
+            ? "양쪽 튕기기 완료! 결과 확인 중..."
+            : (fellOff ? `판 밖으로 떨어졌습니다! ${state.oppNick}님 대기 중...` : `${state.oppNick}님이 튕기기를 기다리는 중...`);
+          publishToPeer({ type: "mg_choice", game: "flick", choice: mg.myChoice });
+          tryResolveMiniGame();
+        }, 930);
+      });
+
+      function resolveLocalFlick() {
+        mg.resolved = true;
+        const c1 = mg.myChoice, c2 = mg.oppChoice;
+        if ((c1.fellOff && c2.fellOff) || c1.dist === c2.dist) {
+          mg.flickShotsReveal = [
+            { ratio: c1.finalRatio, fellOff: c1.fellOff, color: BLACK, y: 46, label: state.localBlackNick, isWinner: false },
+            { ratio: c2.finalRatio, fellOff: c2.fellOff, color: WHITE, y: 110, label: state.localWhiteNick, isWinner: false },
+          ];
+          mgStatus.textContent = c1.fellOff && c2.fellOff ? "둘 다 판 밖으로 떨어졌습니다! 다시 도전!" : "정확히 같은 거리! 다시 도전!";
+          setTimeout(() => { if (state.inMiniGame) openSelectedMiniGame("flick"); }, 1500);
+          return;
+        }
+        const p2Wins = c2.dist < c1.dist;
+        mg.flickShotsReveal = [
+          { ratio: c1.finalRatio, fellOff: c1.fellOff, color: BLACK, y: 46, label: state.localBlackNick, isWinner: !p2Wins },
+          { ratio: c2.finalRatio, fellOff: c2.fellOff, color: WHITE, y: 110, label: state.localWhiteNick, isWinner: p2Wins },
+        ];
+        const d1Str = c1.fellOff ? "탈락" : `오차 ${(c1.dist / 10).toFixed(1)}`;
+        const d2Str = c2.fellOff ? "탈락" : `오차 ${(c2.dist / 10).toFixed(1)}`;
+        const winnerName = p2Wins ? state.localWhiteNick : state.localBlackNick;
+        if (p2Wins) { const tmp = state.localBlackNick; state.localBlackNick = state.localWhiteNick; state.localWhiteNick = tmp; }
+        finishMiniGameUI(`${state.localBlackNick}(${d1Str}) vs ${state.localWhiteNick}(${d2Str})`, `${winnerName}님이 흑돌(선공)입니다!`);
+      }
+
+      function tryResolveMiniGame() {
+        if (state.mode !== "online" || state.role !== "host" || mg.resolved) return;
+        if (!mg.myChoice || !mg.oppChoice) return;
+        mg.resolved = true;
+
+        const hc = mg.myChoice, gc = mg.oppChoice;
+        let hostColor = BLACK, summary = "", isTie = false, nextParams = null;
+
+        if (mg.game === "nigiri") {
+          const isOdd = hc.count % 2 === 1;
+          const guestCorrect = (isOdd && gc.guess === "odd") || (!isOdd && gc.guess === "even");
+          hostColor = guestCorrect ? WHITE : BLACK;
+          summary = `돌 ${hc.count}개(${isOdd ? "홀" : "짝"}) · ${state.oppNick}님 추측: ${gc.guess === "odd" ? "홀" : "짝"}`;
+        } else if (mg.game === "stopwatch") {
+          summary = `${state.myNick}: ${(hc.elapsedMs / 1000).toFixed(2)}초 vs ${state.oppNick}: ${(gc.elapsedMs / 1000).toFixed(2)}초`;
+          if (hc.diff === gc.diff) isTie = true;
+          else hostColor = hc.diff < gc.diff ? BLACK : WHITE;
+        } else if (mg.game === "flick") {
+          const hStr = hc.fellOff ? "탈락" : `오차 ${(hc.dist / 10).toFixed(1)}`;
+          const gStr = gc.fellOff ? "탈락" : `오차 ${(gc.dist / 10).toFixed(1)}`;
+          summary = `${state.myNick}(${hStr}) vs ${state.oppNick}(${gStr})`;
+          if ((hc.fellOff && gc.fellOff) || hc.dist === gc.dist) { isTie = true; nextParams = createFlickParams(); }
+          else hostColor = hc.dist < gc.dist ? BLACK : WHITE;
+        }
+
+        const resultPayload = { type: "mg_result", game: mg.game, hostColor, hostChoice: hc, guestChoice: gc, summary, isTie, nextParams };
+        publishToPeer(resultPayload);
+        applyOnlineMiniGameResult(resultPayload);
+      }
+
+      function applyOnlineMiniGameResult(res) {
+        mg.resolved = true;
+        if (res.game === "nigiri") {
+          renderNigiriReveal(res.hostChoice.count);
+        } else if (res.game === "flick") {
+          const hostName = state.role === "host" ? state.myNick : state.oppNick;
+          const guestName = state.role === "guest" ? state.myNick : state.oppNick;
+          mg.flickShotsReveal = [
+            { ratio: res.hostChoice.finalRatio, fellOff: res.hostChoice.fellOff, color: BLACK, y: 46, label: hostName, isWinner: !res.isTie && res.hostColor === BLACK },
+            { ratio: res.guestChoice.finalRatio, fellOff: res.guestChoice.fellOff, color: WHITE, y: 110, label: guestName, isWinner: !res.isTie && res.hostColor === WHITE },
+          ];
+        }
+
+        if (res.isTie) {
+          mgStatus.textContent = `동점! (${res.summary}) — 다시 승부합니다!`;
+          setTimeout(() => { if (state.inMiniGame) openSelectedMiniGame(res.game, res.nextParams || null); }, 1500);
+          return;
+        }
+
+        state.hostColor = res.hostColor;
+        state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
+        const winnerName = state.myColor === BLACK ? (state.myNick || "나") : (state.oppNick || "상대방");
+        finishMiniGameUI(res.summary, `${winnerName}님이 흑돌(선공)입니다!`);
+      }
+
+      function finishMiniGameUI(summary, winnerMsg) {
+        state.firstTurnDecided = true;
+        mgStatus.textContent = summary;
+        mgResultText.textContent = `🎉 ${winnerMsg}`;
+        mgResultBox.classList.add("show");
+        if (soundEnabled) playWinSound();
+        updateUI();
+        appendChat("", `🎲 선공 미니게임 결과: ${summary} → ${winnerMsg}`, "sys");
+
+        clearTimeout(mg.autoStartTimer);
+        mg.autoStartTimer = setTimeout(() => {
+          if (state.inMiniGame) {
+            hideMiniGameModal();
+            drawBoard();
+            showToast(winnerMsg);
+          }
+        }, 2300);
+      }
+
+      mgStartOmokBtn.addEventListener("click", () => {
+        hideMiniGameModal();
+        drawBoard();
+      });
+
+      function enterGuestLobby(roomCode) {
+        pendingInviteRoom = roomCode;
+        lobbyNormalControls.style.display = "none";
+        lobbyGuestControls.style.display = "flex";
+        lobbySub.textContent = "닉네임을 정한 뒤 대국방에 입장하세요!";
+        guestRoomLabel.textContent = `방 코드: ${roomCode}`;
+        startHeroAnim();
+        setTimeout(() => { nickInput.focus(); nickInput.select(); }, 60);
+      }
+
+      function exitGuestLobby() {
+        pendingInviteRoom = "";
+        lobbyGuestControls.style.display = "none";
+        lobbyNormalControls.style.display = "flex";
+        lobbySub.textContent = "방을 만들고 초대 링크를 보내면 별도 가입 없이 바로 대국 시작";
+        history.replaceState(null, "", location.pathname);
+      }
+
+      guestEnterBtn.addEventListener("click", () => {
+        if (!pendingInviteRoom) return;
+        const target = pendingInviteRoom;
+        pendingInviteRoom = "";
+        joinOnlineRoom(target);
+      });
+      guestCancelBtn.addEventListener("click", exitGuestLobby);
+      nickInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && pendingInviteRoom) {
+          e.preventDefault();
+          guestEnterBtn.click();
+        }
+      });
+
       function getEmojiAnimClass(emoji) {
         if (emoji === "😜") return "anim-wiggle";
         if (emoji === "⏰") return "anim-alarm";
@@ -669,7 +1432,6 @@
         if (soundEnabled) playReactionSound(emoji);
       }
 
-      // 닉네임 수정 모달
       function openNicknameModal(targetSide) {
         const isLocal = state.mode === "local";
         const currentName = isLocal
@@ -707,54 +1469,85 @@
       editBlackBtn.addEventListener("click", () => openNicknameModal(BLACK));
       editWhiteBtn.addEventListener("click", () => openNicknameModal(WHITE));
 
-      // 꽃가루 & 승리창
-      let confettiParticles = [], confettiEndTime = 0;
-      function stopConfetti() {
+      let particles = [], particlesEndTime = 0;
+      function stopScreenParticles() {
         if (confettiRafId) { cancelAnimationFrame(confettiRafId); confettiRafId = null; }
-        confettiParticles = [];
+        particles = [];
         confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
       }
 
       function launchConfetti() {
-        stopConfetti();
+        stopScreenParticles();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = window.innerWidth, h = window.innerHeight;
         confettiCanvas.width = Math.round(w * dpr); confettiCanvas.height = Math.round(h * dpr);
         confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const colors = ["#fbbf24", "#f59e0b", "#fef3c7", "#34d399", "#fb7185", "#60a5fa"];
-        confettiParticles = Array.from({ length: 95 }, (_, i) => {
+        particles = Array.from({ length: 105 }, (_, i) => {
           const fromLeft = i % 2 === 0;
-          const angle = (fromLeft ? -Math.PI * 0.35 : -Math.PI * 0.65) + (Math.random() - 0.5) * 0.75;
-          const speed = 5 + Math.random() * 9.5;
+          const angle = (fromLeft ? -Math.PI * 0.35 : -Math.PI * 0.65) + (Math.random() - 0.5) * 0.8;
+          const speed = 5.5 + Math.random() * 10;
           return {
+            kind: "confetti",
             x: (fromLeft ? w * 0.18 : w * 0.6) + Math.random() * (w * 0.22),
             y: h * 0.45 + (Math.random() - 0.5) * 80,
-            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 2.2,
             size: 5 + Math.random() * 6, color: colors[i % colors.length],
             rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.24,
             isCircle: i % 5 === 0, alpha: 1,
           };
         });
-        confettiEndTime = performance.now() + 3300;
+        runParticleLoop(w, h, 3400);
+      }
 
+      function launchDefeatDrops() {
+        stopScreenParticles();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth, h = window.innerHeight;
+        confettiCanvas.width = Math.round(w * dpr); confettiCanvas.height = Math.round(h * dpr);
+        confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const colors = ["rgba(148, 163, 184, 0.75)", "rgba(248, 113, 113, 0.65)", "rgba(96, 165, 250, 0.6)"];
+        particles = Array.from({ length: 55 }, (_, i) => ({
+          kind: "drop",
+          x: Math.random() * w, y: -20 - Math.random() * h * 0.6,
+          vx: (Math.random() - 0.5) * 0.6, vy: 4.2 + Math.random() * 4.5,
+          len: 10 + Math.random() * 14, color: colors[i % colors.length], alpha: 0.85,
+        }));
+        runParticleLoop(w, h, 2900);
+      }
+
+      function runParticleLoop(w, h, durationMs) {
+        particlesEndTime = performance.now() + durationMs;
         const tick = (now) => {
           confettiCtx.clearRect(0, 0, w, h);
-          const fadeOut = now > confettiEndTime - 800;
+          const fadeOut = now > particlesEndTime - 800;
           let alive = 0;
-          for (const p of confettiParticles) {
-            p.vy += 0.22; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vRot;
-            if (fadeOut) p.alpha = Math.max(0, p.alpha - 0.025);
-            if (p.alpha <= 0 || p.y > h + 40) continue;
-            alive++;
-            confettiCtx.save(); confettiCtx.globalAlpha = p.alpha;
-            confettiCtx.translate(p.x, p.y); confettiCtx.rotate(p.rot); confettiCtx.fillStyle = p.color;
-            if (p.isCircle) { confettiCtx.beginPath(); confettiCtx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2); confettiCtx.fill(); }
-            else confettiCtx.fillRect(-p.size * 0.5, -p.size * 0.28, p.size, p.size * 0.56);
-            confettiCtx.restore();
+          for (const p of particles) {
+            if (p.kind === "confetti") {
+              p.vy += 0.22; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vRot;
+              if (fadeOut) p.alpha = Math.max(0, p.alpha - 0.025);
+              if (p.alpha <= 0 || p.y > h + 40) continue;
+              alive++;
+              confettiCtx.save(); confettiCtx.globalAlpha = p.alpha;
+              confettiCtx.translate(p.x, p.y); confettiCtx.rotate(p.rot); confettiCtx.fillStyle = p.color;
+              if (p.isCircle) { confettiCtx.beginPath(); confettiCtx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2); confettiCtx.fill(); }
+              else confettiCtx.fillRect(-p.size * 0.5, -p.size * 0.28, p.size, p.size * 0.56);
+              confettiCtx.restore();
+            } else {
+              p.x += p.vx; p.y += p.vy;
+              if (fadeOut) p.alpha = Math.max(0, p.alpha - 0.022);
+              if (p.alpha <= 0 || p.y > h + 30) continue;
+              alive++;
+              confettiCtx.save(); confettiCtx.globalAlpha = p.alpha;
+              confettiCtx.strokeStyle = p.color; confettiCtx.lineWidth = 2; confettiCtx.lineCap = "round";
+              confettiCtx.beginPath(); confettiCtx.moveTo(p.x, p.y); confettiCtx.lineTo(p.x + p.vx * 1.5, p.y + p.len); confettiCtx.stroke();
+              confettiCtx.restore();
+            }
           }
-          if (alive > 0 && now < confettiEndTime) confettiRafId = requestAnimationFrame(tick);
-          else stopConfetti();
+          if (alive > 0 && now < particlesEndTime) confettiRafId = requestAnimationFrame(tick);
+          else stopScreenParticles();
         };
         confettiRafId = requestAnimationFrame(tick);
       }
@@ -775,12 +1568,12 @@
         vMoves.textContent = `${state.moves.length}수`;
         vRule.textContent = state.rule === "renju" ? "렌주룰" : "일반룰";
         vRematchBtn.disabled = state.mode === "online" && !state.connected;
-        vRematchBtn.textContent = state.rematchSent ? "⏳ 상대방 응답 대기 중..." : "🔄 다시 하기 (흑백 교대)";
 
         let isCelebration = false, isDefeat = false;
         if (state.winner === "draw") {
           vEmblem.textContent = "🤝"; vKicker.textContent = "DRAW GAME"; vTitle.textContent = "치열한 무승부!";
           vSub.textContent = "바둑판이 가득 찰 때까지 승부를 가리지 못했습니다.";
+          vRematchBtn.textContent = state.rematchSent ? "⏳ 상대방 응답 대기 중..." : "🔄 다시 하기 (흑백 교대)";
         } else {
           const winColorName = state.winner === BLACK ? "흑돌" : "백돌";
           const winPlayerName = state.winner === BLACK ? names.black : names.white;
@@ -788,28 +1581,32 @@
             if (state.winner === state.myColor) {
               isCelebration = true; vEmblem.textContent = "🏆"; vKicker.textContent = "VICTORY";
               vTitle.textContent = "승리했습니다!"; vSub.textContent = reasonText || `짜릿한 ${winColorName} 승리! 커피 한 잔 획득 ☕`;
+              vRematchBtn.textContent = state.rematchSent ? "⏳ 상대방 응답 대기 중..." : "🔄 다시 하기 (흑백 교대)";
             } else {
-              isDefeat = true; vEmblem.textContent = "☕"; vKicker.textContent = "DEFEAT";
-              vTitle.textContent = "아쉽게 패배..."; vSub.textContent = reasonText || `${winPlayerName}(${winColorName})님의 승리! 다음 판에 설욕하세요.`;
+              isDefeat = true; vEmblem.textContent = "😭"; vKicker.textContent = "DEFEAT · 패배";
+              vTitle.textContent = "패배했습니다..."; vSub.textContent = reasonText || `${winPlayerName}(${winColorName})님의 승리! 오늘 커피는 내가 쏜다 ☕`;
+              vRematchBtn.textContent = state.rematchSent ? "⏳ 상대방 응답 대기 중..." : "🔥 설욕전 신청 (흑백 교대)";
             }
           } else {
             isCelebration = true; vEmblem.textContent = "🏆"; vKicker.textContent = "WINNER";
             vTitle.textContent = `${winPlayerName} 승리!`; vSub.textContent = reasonText || `${winColorName}의 완승입니다! 커피 한 잔 가시죠 ☕`;
+            vRematchBtn.textContent = "🔄 다시 하기 (흑백 교대)";
           }
         }
         victoryBackdrop.classList.toggle("is-defeat", isDefeat);
         victoryBackdrop.classList.add("show");
         if (isCelebration) launchConfetti();
+        else if (isDefeat) launchDefeatDrops();
       }
 
-      function scheduleVictoryModal(delayMs = 480, reasonText = "") {
+      function scheduleVictoryModal(delayMs = 920, reasonText = "") {
         clearTimeout(victoryTimer);
         victoryTimer = setTimeout(() => { if (state.winner !== 0) showVictoryModal(reasonText); }, delayMs);
       }
       function hideVictoryModal() {
         clearTimeout(victoryTimer);
         victoryBackdrop.classList.remove("show", "is-defeat");
-        stopConfetti();
+        stopScreenParticles();
       }
 
       vInspectBtn.addEventListener("click", hideVictoryModal);
@@ -819,7 +1616,6 @@
       });
       vLeaveBtn.addEventListener("click", () => { hideVictoryModal(); leaveBtn.click(); });
 
-      // 로비 라이브 데모 오목판
       const heroDemoMoves = [[3,4,1],[2,3,2],[2,4,1],[4,4,2],[3,5,1],[3,3,2],[4,6,1],[2,5,2],[1,4,1],[5,7,2],[2,6,1],[1,5,2]];
       let heroStep = 0, heroLastTime = performance.now(), heroAnim = null;
       function resizeHeroCanvas() {
@@ -873,7 +1669,7 @@
       function startHeroAnim() { if (!heroRafId) { resizeHeroCanvas(); heroLastTime = performance.now(); heroRafId = requestAnimationFrame(renderHero); } }
       function stopHeroAnim() { if (heroRafId) { cancelAnimationFrame(heroRafId); heroRafId = null; } }
 
-      // 유틸 & 오디오
+      let soundEnabled = true, audioCtx = null;
       function createEmptyBoard() { return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY)); }
       function createEmptyBoolBoard() { return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(false)); }
       function randomCode(len = 7) {
@@ -928,7 +1724,6 @@
         const nGain = ac.createGain(); nGain.gain.setValueAtTime(0.28, now); nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
         noise.connect(filter); filter.connect(nGain); nGain.connect(ac.destination); noise.start(now);
       }
-      function playTickSound(isFinal) { playTone("sine", isFinal ? 980 : 720, isFinal ? 980 : 720, 0.08, 0.08); }
       function playReactionSound(emoji) { playTone(emoji === "⏰" ? "triangle" : "sine", emoji === "⏰" ? 880 : 540, emoji === "⏰" ? 660 : 790, 0.12, 0.09); }
       function playWinSound() {
         const ac = ensureAudio(); if (!ac) return;
@@ -937,6 +1732,15 @@
           osc.type = "sine"; osc.frequency.setValueAtTime(freq, t);
           gain.gain.setValueAtTime(0.16, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
           osc.connect(gain); gain.connect(ac.destination); osc.start(t); osc.stop(t + 0.36);
+        });
+      }
+      function playDefeatSound() {
+        const ac = ensureAudio(); if (!ac) return;
+        [392.0, 349.23, 311.13, 261.63].forEach((freq, idx) => {
+          const t = ac.currentTime + idx * 0.14, osc = ac.createOscillator(), gain = ac.createGain();
+          osc.type = "triangle"; osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.14, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+          osc.connect(gain); gain.connect(ac.destination); osc.start(t); osc.stop(t + 0.37);
         });
       }
 
@@ -948,7 +1752,6 @@
         });
       });
 
-      // 오목 & 렌주룰 엔진
       function inBounds(r, c) { return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE; }
       function getWinningLine(board, r, c, color, allowOverline) {
         for (const [dr, dc] of DIRS) {
@@ -1052,15 +1855,18 @@
         state.forbidden = map;
       }
 
-      // 캔버스 렌더링 & 착수 애니메이션
       let boardMetrics = { size: 500, pad: 24, cell: 32 };
-      function stopAnimLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } state.anim = null; state.winAnim = null; }
+      function stopAnimLoop() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        state.anim = null; state.winActionAnim = null;
+      }
       function startAnimLoop() {
         if (rafId) return;
         const step = (now) => {
           let active = false;
           if (state.anim) { if (now - state.anim.start < state.anim.duration) active = true; else state.anim = null; }
-          if (state.winAnim) { if (now - state.winAnim.start < state.winAnim.duration) active = true; else state.winAnim = null; }
+          if (state.winActionAnim) { if (now - state.winActionAnim.start < state.winActionAnim.duration) active = true; else state.winActionAnim = null; }
+          if (state.winLine.length > 0 && state.mode !== "lobby") active = true;
           drawBoard(now);
           if (active) rafId = requestAnimationFrame(step); else rafId = null;
         };
@@ -1077,15 +1883,29 @@
       }
       new ResizeObserver(() => resizeCanvas()).observe(canvas.parentElement);
 
-      function drawStoneTo(targetCtx, x, y, r, color, alpha = 1, shadowScale = 1) {
+      function drawStoneTo(targetCtx, x, y, r, color, alpha = 1, shadowScale = 1, glowColor = null) {
         targetCtx.save(); targetCtx.globalAlpha = alpha;
-        targetCtx.shadowColor = "rgba(0, 0, 0, 0.44)"; targetCtx.shadowBlur = r * 0.35 * shadowScale;
-        targetCtx.shadowOffsetX = r * 0.12 * shadowScale; targetCtx.shadowOffsetY = r * 0.18 * shadowScale;
+        if (glowColor) {
+          targetCtx.shadowColor = glowColor; targetCtx.shadowBlur = r * 0.95;
+          targetCtx.shadowOffsetX = 0; targetCtx.shadowOffsetY = 0;
+        } else {
+          targetCtx.shadowColor = "rgba(0, 0, 0, 0.44)"; targetCtx.shadowBlur = r * 0.35 * shadowScale;
+          targetCtx.shadowOffsetX = r * 0.12 * shadowScale; targetCtx.shadowOffsetY = r * 0.18 * shadowScale;
+        }
         const grad = targetCtx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
         if (color === BLACK) { grad.addColorStop(0, "#5c5c5c"); grad.addColorStop(0.35, "#232323"); grad.addColorStop(1, "#070707"); }
         else { grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.65, "#ebedf0"); grad.addColorStop(1, "#c5cad3"); }
         targetCtx.fillStyle = grad; targetCtx.beginPath(); targetCtx.arc(x, y, r, 0, Math.PI * 2); targetCtx.fill();
         targetCtx.restore();
+      }
+
+      function createWinSparks() {
+        const colors = ["#fffbeb", "#fde047", "#f59e0b", "#fbbf24"];
+        return Array.from({ length: 30 }, (_, i) => {
+          const angle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.25;
+          const speed = 1.6 + Math.random() * 3.8;
+          return { angle, speed, size: 1.8 + Math.random() * 2.8, color: colors[i % colors.length], rot: Math.random() * Math.PI };
+        });
       }
 
       function drawBoard(now = performance.now()) {
@@ -1122,28 +1942,79 @@
         }
 
         const radius = cell * 0.44, animTarget = state.anim;
+        const winSet = new Set(state.winLine.map(([wr, wc]) => `${wr},${wc}`));
+        const glowPulse = 0.72 + 0.28 * Math.sin(now * 0.0065);
+
+        if (state.winLine.length > 0) {
+          for (const [wr, wc] of state.winLine) {
+            const wx = pad + wc * cell, wy = pad + wr * cell;
+            const auraR = radius * (1.7 + glowPulse * 0.45);
+            const gGrad = ctx.createRadialGradient(wx, wy, radius * 0.45, wx, wy, auraR);
+            gGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.85 * glowPulse).toFixed(3)})`);
+            gGrad.addColorStop(0.5, `rgba(245, 158, 11, ${(0.45 * glowPulse).toFixed(3)})`);
+            gGrad.addColorStop(1, "rgba(245, 158, 11, 0)");
+            ctx.fillStyle = gGrad; ctx.beginPath(); ctx.arc(wx, wy, auraR, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
         for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) {
           if (state.board[r][c] === EMPTY || (animTarget && animTarget.r === r && animTarget.c === c)) continue;
-          drawStoneTo(ctx, pad + c * cell, pad + r * cell, radius, state.board[r][c], 1, 1);
+          const isWin = winSet.has(`${r},${c}`), sx = pad + c * cell, sy = pad + r * cell;
+          drawStoneTo(ctx, sx, sy, radius, state.board[r][c], 1, 1, isWin ? "rgba(253, 224, 71, 0.9)" : null);
+          if (isWin) {
+            ctx.save(); ctx.strokeStyle = `rgba(254, 240, 138, ${(0.65 + 0.35 * glowPulse).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1.8, cell * 0.075); ctx.beginPath(); ctx.arc(sx, sy, radius * 1.07, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
         }
 
         if (animTarget && state.board[animTarget.r][animTarget.c] !== EMPTY) {
-          const t = Math.min(1, Math.max(0, (now - animTarget.start) / animTarget.duration)), easeOut = 1 - Math.pow(1 - t, 3);
-          const cx = pad + animTarget.c * cell, cy = pad + animTarget.r * cell;
-          ctx.save(); ctx.strokeStyle = `rgba(255, 248, 225, ${((1 - t) * 0.7).toFixed(3)})`;
-          ctx.lineWidth = Math.max(1.4, cell * 0.065 * (1 - t * 0.5));
-          ctx.beginPath(); ctx.arc(cx, cy, radius * (0.9 + t * 1.15), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-          drawStoneTo(ctx, cx, cy - (1 - easeOut) * cell * 0.24, radius * (1.32 - 0.32 * easeOut), animTarget.color, 0.5 + 0.5 * easeOut, 1 + (1 - easeOut) * 1.5);
+          const t = Math.min(1, Math.max(0, (now - animTarget.start) / animTarget.duration));
+          const cx = pad + animTarget.c * cell, cy = pad + animTarget.r * cell, isWinMove = !!animTarget.isWinningMove;
+          let scale, dropOffset, alpha, shadowScale;
+          if (isWinMove) {
+            const c1 = 1.70158, c3 = c1 + 1, back = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+            scale = 1.72 - 0.72 * back; dropOffset = -(1 - Math.min(1, t * 1.35)) * cell * 0.45;
+            alpha = Math.min(1, 0.55 + t * 0.9); shadowScale = 1 + (1 - t) * 2.1;
+          } else {
+            const easeOut = 1 - Math.pow(1 - t, 3);
+            scale = 1.32 - 0.32 * easeOut; dropOffset = -(1 - easeOut) * cell * 0.24;
+            alpha = 0.5 + 0.5 * easeOut; shadowScale = 1 + (1 - easeOut) * 1.5;
+            ctx.save(); ctx.strokeStyle = `rgba(255, 248, 225, ${((1 - t) * 0.7).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1.4, cell * 0.065 * (1 - t * 0.5));
+            ctx.beginPath(); ctx.arc(cx, cy, radius * (0.9 + t * 1.15), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
+          drawStoneTo(ctx, cx, cy + dropOffset, radius * scale, animTarget.color, alpha, shadowScale, isWinMove ? "rgba(253, 224, 71, 0.95)" : null);
+          if (isWinMove && t > 0.75) {
+            ctx.save(); ctx.strokeStyle = `rgba(254, 240, 138, ${(0.65 + 0.35 * glowPulse).toFixed(3)})`;
+            ctx.lineWidth = Math.max(2, cell * 0.08); ctx.beginPath(); ctx.arc(cx, cy, radius * 1.08, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
         }
 
-        if (state.winLine.length > 0) {
-          let prog = 1;
-          if (state.winAnim) { prog = Math.min(1, Math.max(0, (now - state.winAnim.start) / state.winAnim.duration)); prog = 1 - Math.pow(1 - prog, 2); }
-          ctx.save(); ctx.strokeStyle = "#ef4444"; ctx.lineWidth = Math.max(3, cell * 0.12); ctx.lineCap = "round";
-          const first = state.winLine[0], last = state.winLine[state.winLine.length - 1];
-          const x1 = pad + first[1] * cell, y1 = pad + first[0] * cell, x2 = pad + last[1] * cell, y2 = pad + last[0] * cell;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * prog, y1 + (y2 - y1) * prog); ctx.stroke(); ctx.restore();
-        } else if (state.moves.length > 0) {
+        if (state.winActionAnim) {
+          const wa = state.winActionAnim, wt = Math.min(1, Math.max(0, (now - wa.start) / wa.duration));
+          const ax = pad + wa.c * cell, ay = pad + wa.r * cell;
+          [0, 0.14].forEach((delay, idx) => {
+            const rt = Math.max(0, Math.min(1, (wt - delay) / (1 - delay)));
+            if (rt <= 0 || rt >= 1) return;
+            const easeR = 1 - Math.pow(1 - rt, 2.5), ringR = radius * (0.8 + easeR * (idx === 0 ? 5.2 : 7.5));
+            const ringAlpha = (1 - rt) * (idx === 0 ? 0.9 : 0.65);
+            ctx.save();
+            ctx.strokeStyle = idx === 0 ? `rgba(255, 251, 235, ${ringAlpha.toFixed(3)})` : `rgba(251, 191, 36, ${ringAlpha.toFixed(3)})`;
+            ctx.lineWidth = Math.max(1.5, cell * (idx === 0 ? 0.14 : 0.09) * (1 - rt * 0.6));
+            ctx.beginPath(); ctx.arc(ax, ay, ringR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          });
+          const burstEase = 1 - Math.pow(1 - wt, 2.2), sparkAlpha = wt < 0.2 ? wt * 5 : Math.max(0, 1 - (wt - 0.2) / 0.8);
+          for (const sp of wa.sparks) {
+            const dist = burstEase * sp.speed * cell * 0.95;
+            const sx = ax + Math.cos(sp.angle) * dist, sy = ay + Math.sin(sp.angle) * dist + wt * wt * cell * 0.35;
+            ctx.save(); ctx.globalAlpha = sparkAlpha; ctx.translate(sx, sy); ctx.rotate(sp.rot + wt * 4);
+            ctx.fillStyle = sp.color; ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 8;
+            ctx.fillRect(-sp.size, -sp.size * 0.35, sp.size * 2, sp.size * 0.7);
+            ctx.fillRect(-sp.size * 0.35, -sp.size, sp.size * 0.7, sp.size * 2); ctx.restore();
+          }
+        }
+
+        if (state.winLine.length === 0 && state.moves.length > 0) {
           const lastMove = state.moves[state.moves.length - 1];
           const isAnimLast = animTarget && animTarget.r === lastMove.r && animTarget.c === lastMove.c;
           if (!isAnimLast || (now - animTarget.start) / animTarget.duration > 0.75) {
@@ -1184,9 +2055,9 @@
       });
 
       function canLocalPlayerAct() {
-        if (state.winner !== 0) return false;
+        if (state.winner !== 0 || state.inMiniGame) return false;
         if (state.mode === "local") return true;
-        return state.mode === "online" && state.connected && state.turn === state.myColor;
+        return state.mode === "online" && state.connected && state.firstTurnDecided && state.turn === state.myColor;
       }
 
       function attemptPlaceStone(r, c) {
@@ -1204,15 +2075,22 @@
         const winLine = getWinningLine(state.board, r, c, color, state.rule === "free" || color === WHITE);
         if (winLine) {
           state.winner = color; state.winLine = winLine;
-          if (!silent) { stopTurnTimer(false); playWinSound(); state.winAnim = { start: performance.now(), duration: 320 }; scheduleVictoryModal(480); }
+          if (!silent) {
+            const isWinForMe = state.mode === "local" || color === state.myColor;
+            if (isWinForMe) playWinSound(); else playDefeatSound();
+            const now = performance.now();
+            state.anim = { r, c, color, start: now, duration: 380, isWinningMove: true };
+            state.winActionAnim = { r, c, start: now, duration: 950, sparks: createWinSparks() };
+            scheduleVictoryModal(920);
+          }
         } else if (state.moves.length >= BOARD_SIZE * BOARD_SIZE) {
           state.winner = "draw";
-          if (!silent) { stopTurnTimer(false); scheduleVictoryModal(300); }
+          if (!silent) { state.anim = { r, c, color, start: performance.now(), duration: 220 }; scheduleVictoryModal(350); }
         } else {
           state.turn = color === BLACK ? WHITE : BLACK;
-          if (!silent) startTurnTimer();
+          if (!silent) state.anim = { r, c, color, start: performance.now(), duration: 220 };
         }
-        if (!silent) { state.anim = { r, c, color, start: performance.now(), duration: 220 }; computeForbiddenMap(); updateUI(); startAnimLoop(); }
+        if (!silent) { computeForbiddenMap(); updateUI(); startAnimLoop(); }
       }
 
       function resetRound(swapColors = false) {
@@ -1221,7 +2099,7 @@
         if (state.mode === "online") state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
         state.board = createEmptyBoard(); state.moves = []; state.turn = BLACK; state.winner = 0; state.winLine = [];
         state.pendingTap = null; state.hover = null; state.rematchSent = false; state.rematchReceived = false;
-        computeForbiddenMap(); updateUI(); drawBoard(); startTurnTimer();
+        computeForbiddenMap(); updateUI(); drawBoard();
       }
 
       function updateUI() {
@@ -1254,20 +2132,21 @@
           else {
             const winColorName = state.winner === BLACK ? "흑돌" : "백돌";
             resultText.textContent = state.mode === "online"
-              ? (state.winner === state.myColor ? `🎉 승리! (${winColorName})` : `😢 패배 (${winColorName} 승)`)
+              ? (state.winner === state.myColor ? `🎉 승리! (${winColorName})` : `😭 패배 (${winColorName} 승)`)
               : `🎉 ${winColorName} 승리!`;
             turnHint.textContent = "대국이 종료되었습니다.";
           }
         } else {
           resultBanner.classList.remove("show");
-          if (state.mode === "online" && !state.connected) turnHint.textContent = "상대방 입장을 기다리는 중입니다...";
+          if (state.inMiniGame) turnHint.textContent = "선공 정하기 미니게임 진행 중...";
+          else if (state.mode === "online" && !state.connected) turnHint.textContent = "상대방 입장을 기다리는 중입니다...";
           else if (state.mode === "online") turnHint.textContent = state.turn === state.myColor ? "당신의 차례입니다!" : "상대방이 생각 중입니다...";
           else turnHint.textContent = state.turn === BLACK ? "흑돌 차례입니다." : "백돌 차례입니다.";
         }
         const inOnline = state.mode === "online";
-        undoBtn.disabled = state.moves.length === 0 || state.winner !== 0 || (inOnline && !state.connected);
-        resignBtn.disabled = state.winner !== 0 || (inOnline && !state.connected);
-        rematchBtn.disabled = inOnline && !state.connected;
+        undoBtn.disabled = state.inMiniGame || state.moves.length === 0 || state.winner !== 0 || (inOnline && !state.connected);
+        resignBtn.disabled = state.inMiniGame || state.winner !== 0 || (inOnline && !state.connected);
+        rematchBtn.disabled = state.inMiniGame || (inOnline && !state.connected);
         chatCard.style.display = state.mode === "local" ? "none" : "flex";
       }
 
@@ -1307,7 +2186,7 @@
       document.querySelectorAll(".emoji-btn").forEach((b) => b.addEventListener("click", () => sendReaction(b.dataset.emoji)));
 
       undoBtn.addEventListener("click", () => {
-        if (state.moves.length === 0 || state.winner !== 0) return;
+        if (state.moves.length === 0 || state.winner !== 0 || state.inMiniGame) return;
         if (state.mode === "local") { performUndo(); return; }
         if (state.connected) { publishToPeer({ type: "undo_req" }); showToast("상대방에게 무르기를 요청했습니다."); }
       });
@@ -1316,21 +2195,21 @@
         stopAnimLoop();
         const last = state.moves.pop(); if (!last) return;
         state.board[last.r][last.c] = EMPTY; state.turn = last.color; state.pendingTap = null;
-        computeForbiddenMap(); updateUI(); drawBoard(); startTurnTimer();
+        computeForbiddenMap(); updateUI(); drawBoard();
       }
 
       resignBtn.addEventListener("click", () => {
-        if (state.winner !== 0) return;
+        if (state.winner !== 0 || state.inMiniGame) return;
         showModal("기권 확인", "정말로 기권하시겠습니까?", [
           { label: "취소", className: "btn-secondary" },
           {
             label: "기권", className: "btn-danger",
             onClick: () => {
-              stopTurnTimer(false);
               const loserColor = state.mode === "online" ? state.myColor : state.turn;
               state.winner = loserColor === BLACK ? WHITE : BLACK;
+              if (state.mode === "online") { playDefeatSound(); publishToPeer({ type: "resign" }); }
+              else playWinSound();
               updateUI(); drawBoard();
-              if (state.mode === "online") publishToPeer({ type: "resign" });
               appendChat("", "기권으로 대국이 종료되었습니다.", "sys");
               showVictoryModal("기권으로 대국이 종료되었습니다.");
             },
@@ -1353,15 +2232,15 @@
       bannerRematchBtn.addEventListener("click", triggerRematch);
 
       leaveBtn.addEventListener("click", () => {
-        stopAnimLoop(); stopTurnTimer(true); hideVictoryModal();
+        stopAnimLoop(); hideVictoryModal(); hideMiniGameModal();
         if (state.mode === "online" && client && client.connected) publishToPeer({ type: "peer_left" });
         cleanupNetwork();
-        history.replaceState(null, "", location.pathname);
+        exitGuestLobby();
+        state.firstTurnDecided = false;
         lobbyScreen.style.display = "flex"; gameScreen.style.display = "none"; inviteBox.style.display = "none";
         state.mode = "lobby"; setConnStatus("", "대기 중"); startHeroAnim();
       });
 
-      // MQTT 네트워크
       function getSubTopic() { return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-host" : "to-guest"}`; }
       function getPubTopic() { return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-guest" : "to-host"}`; }
       function publishToPeer(payloadObj) {
@@ -1371,12 +2250,12 @@
         client.publish(getPubTopic(), JSON.stringify(data), { qos: 1 });
       }
       function cleanupNetwork() {
-        clearTimeout(connectTimeout); clearInterval(helloInterval); stopTurnTimer(true);
+        clearTimeout(connectTimeout); clearInterval(helloInterval);
         state.connected = false; state.oppId = "";
         if (client) { try { client.end(true); } catch (_) {} client = null; }
       }
       function enterGameScreen(mode) {
-        stopHeroAnim(); state.mode = mode;
+        stopHeroAnim(); state.mode = mode; state.firstTurnDecided = false;
         lobbyScreen.style.display = "none"; gameScreen.style.display = "grid";
         chatMessages.innerHTML = ""; reactionLayer.innerHTML = "";
         resetRound(false); setTimeout(resizeCanvas, 20);
@@ -1388,8 +2267,9 @@
       }
 
       function createOnlineRoom() {
-        cleanupNetwork(); saveNick();
-        state.role = "host"; state.hostColor = BLACK; state.myColor = BLACK;
+        cleanupNetwork();
+        state.role = "host"; saveNick();
+        state.hostColor = BLACK; state.myColor = BLACK;
         state.oppNick = "대기 중..."; state.myId = "h_" + randomCode(8);
         const codePart = randomCode(7);
         enterGameScreen("online");
@@ -1450,8 +2330,9 @@
         if (match && BROKERS[Number(match[1])]) brokerIdx = Number(match[1]);
         else if (!targetId.includes("-")) targetId = `b0-${targetId}`;
 
-        cleanupNetwork(); saveNick();
-        state.role = "guest"; state.roomId = targetId; state.brokerIdx = brokerIdx;
+        cleanupNetwork();
+        state.role = "guest"; saveNick();
+        state.roomId = targetId; state.brokerIdx = brokerIdx;
         state.myId = "g_" + randomCode(8); state.oppNick = "방장";
 
         const broker = BROKERS[brokerIdx];
@@ -1494,7 +2375,7 @@
         if (msg.target && msg.target !== state.myId) return;
 
         switch (msg.type) {
-          case "hello":
+          case "hello": {
             if (state.role !== "host") return;
             if (state.connected && state.oppId && state.oppId !== msg.from) {
               client.publish(getPubTopic(), JSON.stringify({ type: "room_full", from: state.myId, target: msg.from }), { qos: 1 });
@@ -1502,11 +2383,22 @@
             }
             state.oppId = msg.from; state.oppNick = msg.nickname || "플레이어 2"; state.connected = true;
             setConnStatus("connected", "연결됨"); inviteBox.style.display = "none";
-            publishToPeer({ type: "welcome", target: msg.from, nickname: state.myNick, rule: state.rule, hostColor: state.hostColor, moves: state.moves, winner: state.winner });
-            appendChat("", `${state.oppNick}님이 입장했습니다! 대국을 시작합니다.`, "sys");
+
+            const needMiniGame = state.moves.length === 0 && state.winner === 0 && !state.firstTurnDecided;
+            const chosenMiniGame = needMiniGame ? pickRandomMiniGame() : null;
+            const mgParams = needMiniGame ? createFlickParams() : null;
+
+            publishToPeer({
+              type: "welcome", target: msg.from, nickname: state.myNick, rule: state.rule,
+              hostColor: state.hostColor, moves: state.moves, winner: state.winner,
+              miniGame: chosenMiniGame, mgParams, firstTurnDecided: state.firstTurnDecided,
+            });
+            appendChat("", `${state.oppNick}님이 입장했습니다!`, "sys");
             showToast(`${state.oppNick}님과 연결되었습니다!`);
-            updateUI(); drawBoard(); startTurnTimer();
+            updateUI(); drawBoard();
+            if (chosenMiniGame) startMiniGameRoulette(chosenMiniGame, mgParams);
             break;
+          }
 
           case "room_full":
             cleanupNetwork();
@@ -1517,22 +2409,37 @@
             clearTimeout(connectTimeout); clearInterval(helloInterval); stopAnimLoop();
             state.oppId = msg.from; state.oppNick = msg.nickname || "방장"; state.connected = true;
             state.rule = msg.rule; state.hostColor = msg.hostColor; state.myColor = state.hostColor === BLACK ? WHITE : BLACK;
+            state.firstTurnDecided = !!msg.firstTurnDecided;
             state.board = createEmptyBoard(); state.moves = []; state.turn = BLACK; state.winner = 0; state.winLine = [];
             for (const m of msg.moves || []) applyMove(m.r, m.c, m.color, true);
             setConnStatus("connected", "연결됨"); computeForbiddenMap(); updateUI(); drawBoard();
-            if (state.winner !== 0) { stopTurnTimer(false); showVictoryModal(); } else startTurnTimer();
+            if (state.winner !== 0) { startAnimLoop(); showVictoryModal(); }
+            else if (msg.miniGame && !state.firstTurnDecided) { startMiniGameRoulette(msg.miniGame, msg.mgParams || null); }
             appendChat("", `${state.oppNick}님의 방에 입장했습니다!`, "sys");
-            showToast("연결 성공! 대국을 시작합니다.");
+            showToast("연결 성공!");
+            break;
+
+          case "mg_choice":
+            if (state.inMiniGame && msg.game === mg.game && !mg.resolved) {
+              mg.oppChoice = msg.choice;
+              if (mg.myChoice !== null) {
+                if (state.role === "host") tryResolveMiniGame();
+                else mgStatus.textContent = "양쪽 완료! 방장이 결과를 집계 중...";
+              } else {
+                mgStatus.textContent = `${state.oppNick}님이 선택을 마쳤습니다! 어서 진행하세요.`;
+              }
+            }
+            break;
+
+          case "mg_result":
+            if (state.inMiniGame && msg.game === mg.game) {
+              applyOnlineMiniGameResult(msg);
+            }
             break;
 
           case "move":
-            if (state.winner === 0 && state.board[msg.r][msg.c] === EMPTY && msg.color === state.turn && msg.moveIndex === state.moves.length + 1) applyMove(msg.r, msg.c, msg.color);
-            break;
-
-          case "timeout":
-            if (state.winner === 0 && msg.moveIndex === state.moves.length) {
-              const loser = msg.loserColor || state.turn;
-              handleTimeoutLoss(loser, loser === state.myColor ? "15초 시간 초과로 패배했습니다." : `${state.oppNick || "상대방"}님이 시간 초과하여 승리했습니다!`);
+            if (state.winner === 0 && !state.inMiniGame && state.board[msg.r][msg.c] === EMPTY && msg.color === state.turn && msg.moveIndex === state.moves.length + 1) {
+              applyMove(msg.r, msg.c, msg.color);
             }
             break;
 
@@ -1571,7 +2478,7 @@
             break;
 
           case "resign":
-            stopTurnTimer(false); state.winner = state.myColor; playWinSound(); updateUI(); drawBoard();
+            state.winner = state.myColor; playWinSound(); updateUI(); drawBoard();
             appendChat("", `${state.oppNick}님이 기권했습니다.`, "sys");
             showVictoryModal(`${state.oppNick}님이 기권하여 승리했습니다!`);
             break;
@@ -1595,7 +2502,8 @@
 
           case "peer_left":
             if (state.connected && msg.from === state.oppId) {
-              stopTurnTimer(true); state.connected = false; state.oppId = ""; vRematchBtn.disabled = true;
+              hideMiniGameModal();
+              state.connected = false; state.oppId = ""; vRematchBtn.disabled = true;
               setConnStatus(state.role === "host" ? "waiting" : "", state.role === "host" ? "상대방 나감" : "연결 끊김");
               updateUI(); appendChat("", "상대방이 방을 나갔습니다.", "sys"); showToast("상대방이 방을 나갔습니다.");
             }
@@ -1606,7 +2514,11 @@
       window.addEventListener("beforeunload", () => { if (state.mode === "online" && client && client.connected) publishToPeer({ type: "peer_left" }); });
       $("create-room-btn").addEventListener("click", createOnlineRoom);
       $("join-room-btn").addEventListener("click", () => joinOnlineRoom(joinCodeInput.value));
-      $("local-mode-btn").addEventListener("click", () => { cleanupNetwork(); inviteBox.style.display = "none"; setConnStatus("", "오프라인 2인"); enterGameScreen("local"); });
+      $("local-mode-btn").addEventListener("click", () => {
+        cleanupNetwork(); inviteBox.style.display = "none"; setConnStatus("", "오프라인 2인");
+        enterGameScreen("local");
+        startMiniGameRoulette(pickRandomMiniGame(), createFlickParams());
+      });
       $("copy-link-btn").addEventListener("click", async () => {
         const url = inviteUrlInput.value;
         try { await navigator.clipboard.writeText(url); showToast("초대 링크가 복사되었습니다!"); }
@@ -1614,7 +2526,8 @@
       });
 
       const roomParam = new URLSearchParams(location.search).get("room");
-      if (roomParam) joinOnlineRoom(roomParam); else startHeroAnim();
+      if (roomParam) enterGuestLobby(roomParam);
+      else startHeroAnim();
     })();
   </script>
 </body>
