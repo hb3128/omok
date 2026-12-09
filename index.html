@@ -490,6 +490,225 @@
     .chat-input-row { display: flex; gap: 6px; }
     .chat-input-row input { padding: 9px 11px; font-size: 0.88rem; }
 
+    /* =========================================
+       역동적인 승리/결과 오버레이 & 꽃가루
+       ========================================= */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 65;
+    }
+
+    .victory-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 5, 3, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 45;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .victory-backdrop.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .victory-card {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(165deg, #271b14 0%, #150e0a 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.38);
+      border-radius: 24px;
+      padding: 32px 24px 24px;
+      text-align: center;
+      overflow: hidden;
+      box-shadow:
+        0 30px 75px rgba(0, 0, 0, 0.78),
+        0 0 45px rgba(245, 158, 11, 0.18),
+        inset 0 1px 0 rgba(255, 240, 220, 0.16);
+      transform: scale(0.68) translateY(28px);
+      opacity: 0;
+    }
+
+    .victory-backdrop.show .victory-card {
+      animation: victoryPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .victory-backdrop.show.is-defeat .victory-card {
+      border-color: rgba(248, 113, 113, 0.35);
+      box-shadow: 0 30px 75px rgba(0, 0, 0, 0.8), 0 0 35px rgba(239, 68, 68, 0.12);
+      animation: defeatDrop 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes victoryPop {
+      0% { opacity: 0; transform: scale(0.65) translateY(32px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes defeatDrop {
+      0% { opacity: 0; transform: translateY(-24px) scale(0.94); }
+      60% { opacity: 1; transform: translateY(4px) scale(1); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .victory-rays {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      top: -85px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(251, 191, 36, 0.18) 0deg 12deg,
+        transparent 12deg 24deg
+      );
+      mask-image: radial-gradient(circle, black 8%, transparent 66%);
+      -webkit-mask-image: radial-gradient(circle, black 8%, transparent 66%);
+      animation: spinRays 16s linear infinite;
+      pointer-events: none;
+    }
+    .is-defeat .victory-rays {
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.14), transparent 65%);
+      animation: none;
+    }
+
+    @keyframes spinRays {
+      from { transform: translateX(-50%) rotate(0deg); }
+      to { transform: translateX(-50%) rotate(360deg); }
+    }
+
+    .victory-emblem {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.35rem;
+      background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.32), rgba(217, 119, 6, 0.12));
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.3);
+      animation: emblemBounce 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both;
+    }
+    .is-defeat .victory-emblem {
+      background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.2), rgba(127, 29, 29, 0.14));
+      border-color: rgba(248, 113, 113, 0.4);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    @keyframes emblemBounce {
+      0% { transform: scale(0) rotate(-18deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .victory-kicker {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: #fbbf24;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      position: relative;
+    }
+    .is-defeat .victory-kicker { color: #fca5a5; }
+
+    .victory-title {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      position: relative;
+      background: linear-gradient(90deg, #fffbeb 0%, #fde68a 45%, #fffbeb 65%, #f59e0b 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 2.8s linear infinite;
+    }
+    .is-defeat .victory-title {
+      background: none;
+      -webkit-text-fill-color: #f5ede4;
+      animation: none;
+    }
+
+    @keyframes shimmerText {
+      to { background-position: 200% center; }
+    }
+
+    .victory-sub {
+      margin: 6px 0 18px;
+      font-size: 0.92rem;
+      color: #d6c5b3;
+      line-height: 1.45;
+      position: relative;
+    }
+
+    .victory-matchup {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 225, 190, 0.1);
+      border-radius: 14px;
+      padding: 12px 12px;
+      margin-bottom: 18px;
+      position: relative;
+    }
+
+    .v-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .v-side-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-body);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .v-side.winner .v-side-name { color: #fde68a; }
+
+    .v-stats {
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+    }
+    .v-stats strong {
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .victory-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+    }
+    .victory-actions-sub {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -499,7 +718,7 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      z-index: 50;
+      z-index: 55;
     }
     .modal-backdrop.show { display: flex; }
     .modal {
@@ -532,13 +751,15 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
-      z-index: 60;
+      z-index: 70;
       box-shadow: 0 10px 25px rgba(0,0,0,0.55);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
+  <canvas id="confetti-canvas"></canvas>
+
   <header>
     <div class="brand">
       <div class="brand-dot"></div>
@@ -554,7 +775,7 @@
   </header>
 
   <main>
-    <!-- 로비 화면 (1안 보드게임 카페 스타일) -->
+    <!-- 로비 화면 -->
     <section id="lobby-screen">
       <div class="hero-stage">
         <canvas id="hero-board"></canvas>
@@ -576,8 +797,8 @@
 
       <div class="cafe-body">
         <div id="lobby-local-warn" class="local-warn">
-          ⚠️ 현재 <strong>내 컴퓨터 내부 주소(로컬)</strong>에서 열려 있습니다.<br>
-          친구와 링크로 하려면 <code>index.html</code>을 Netlify Drop 등에 올려 <code>https://</code> 주소에서 열어주세요.
+          ⚠️ 현재 <strong>내 컴퓨터 내부 주소(로컬)</strong>에서 열려 있고, 코드 내 <code>GITHUB_URL</code>이 설정되지 않았습니다.<br>
+          코드 상단의 <code>GITHUB_URL</code>에 본인 GitHub Pages 주소를 입력하거나, GitHub Pages 사이트에서 직접 접속해 주세요.
         </div>
 
         <div class="field">
@@ -615,8 +836,8 @@
     <!-- 초대 링크 안내 박스 -->
     <section id="invite-box" class="card">
       <div id="invite-local-warn" class="local-warn">
-        ⚠️ <strong>주의:</strong> 현재 로컬 주소(<code>file://</code> 또는 <code>localhost</code>)에서 실행 중입니다. 이 링크는 <strong>친구 컴퓨터에서는 열리지 않습니다.</strong><br>
-        Netlify Drop 등에 <code>index.html</code>을 업로드한 후 생성된 <code>https://</code> 사이트에서 방을 만들어 주세요!
+        ⚠️ <strong>주의:</strong> 코드 상단 <code>GITHUB_URL</code>이 아직 기본값이라 로컬 주소(<code>file://</code>)가 생성되었습니다. 이 링크는 <strong>친구 컴퓨터에서 열리지 않습니다.</strong><br>
+        <code>GITHUB_URL</code>에 본인 GitHub Pages 주소를 입력하거나, GitHub Pages 사이트에서 방을 만들어 주세요!
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <strong style="font-size:0.95rem;">📩 상대방에게 아래 링크(또는 방 코드)를 보내세요</strong>
@@ -706,6 +927,41 @@
     </section>
   </main>
 
+  <!-- 역동적인 승리 / 결과 팝업 -->
+  <div id="victory-backdrop" class="victory-backdrop">
+    <div class="victory-card">
+      <div class="victory-rays"></div>
+      <div class="victory-emblem" id="v-emblem">🏆</div>
+      <div class="victory-kicker" id="v-kicker">VICTORY</div>
+      <h2 class="victory-title" id="v-title">승리했습니다!</h2>
+      <p class="victory-sub" id="v-sub">환상적인 5목 완성!</p>
+
+      <div class="victory-matchup">
+        <div class="v-side" id="v-black-side">
+          <div class="stone-icon black"></div>
+          <div class="v-side-name" id="v-black-name">흑돌</div>
+        </div>
+        <div class="v-stats">
+          <strong id="v-moves">0수</strong>
+          <span id="v-rule">렌주룰</span>
+        </div>
+        <div class="v-side" id="v-white-side">
+          <div class="stone-icon white"></div>
+          <div class="v-side-name" id="v-white-name">백돌</div>
+        </div>
+      </div>
+
+      <div class="victory-actions">
+        <button id="v-rematch-btn" class="btn-primary">🔄 다시 하기 (흑백 교대)</button>
+        <div class="victory-actions-sub">
+          <button id="v-inspect-btn" class="btn-secondary">👀 바둑판 보기</button>
+          <button id="v-leave-btn" class="btn-secondary">🚪 나가기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 일반 확인 모달 -->
   <div id="modal-backdrop" class="modal-backdrop">
     <div class="modal">
       <h3 id="modal-title">알림</h3>
@@ -718,14 +974,19 @@
 
   <script>
     (() => {
+      // ★ 본인의 GitHub Pages 주소를 여기에 입력하세요!
+      // (예: "https://kimhobin.github.io/omok/")
+      const GITHUB_URL = "https://본인아이디.github.io/저장소이름/";
+
       const BOARD_SIZE = 15;
       const EMPTY = 0, BLACK = 1, WHITE = 2;
       const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
       const TOPIC_PREFIX = "omok-kr-v2/";
 
       const BROKERS = [
-        { name: "Eclipse(443)", url: "wss://mqtt.eclipseprojects.io:443/mqtt" },
         { name: "EMQX(8084)", url: "wss://broker.emqx.io:8084/mqtt" },
+        { name: "HiveMQ(8884)", url: "wss://broker.hivemq.com:8884/mqtt" },
+        { name: "Eclipse(443)", url: "wss://mqtt.eclipseprojects.io:443/mqtt" },
       ];
 
       const lobbyScreen = document.getElementById("lobby-screen");
@@ -744,6 +1005,8 @@
 
       const heroCanvas = document.getElementById("hero-board");
       const heroCtx = heroCanvas.getContext("2d");
+      const confettiCanvas = document.getElementById("confetti-canvas");
+      const confettiCtx = confettiCanvas.getContext("2d");
       const canvas = document.getElementById("omok-board");
       const ctx = canvas.getContext("2d");
 
@@ -771,6 +1034,21 @@
       const chatInput = document.getElementById("chat-input");
       const chatSendBtn = document.getElementById("chat-send-btn");
 
+      const victoryBackdrop = document.getElementById("victory-backdrop");
+      const vEmblem = document.getElementById("v-emblem");
+      const vKicker = document.getElementById("v-kicker");
+      const vTitle = document.getElementById("v-title");
+      const vSub = document.getElementById("v-sub");
+      const vBlackSide = document.getElementById("v-black-side");
+      const vWhiteSide = document.getElementById("v-white-side");
+      const vBlackName = document.getElementById("v-black-name");
+      const vWhiteName = document.getElementById("v-white-name");
+      const vMoves = document.getElementById("v-moves");
+      const vRule = document.getElementById("v-rule");
+      const vRematchBtn = document.getElementById("v-rematch-btn");
+      const vInspectBtn = document.getElementById("v-inspect-btn");
+      const vLeaveBtn = document.getElementById("v-leave-btn");
+
       const modalBackdrop = document.getElementById("modal-backdrop");
       const modalTitle = document.getElementById("modal-title");
       const modalDesc = document.getElementById("modal-desc");
@@ -782,15 +1060,24 @@
         location.hostname === "localhost" ||
         location.hostname === "127.0.0.1" ||
         location.hostname === "";
-      if (isLocalOrigin) {
+
+      const cleanGithubUrl = GITHUB_URL.trim();
+      const hasCustomGithubUrl =
+        cleanGithubUrl.startsWith("https://") &&
+        !cleanGithubUrl.includes("본인아이디") &&
+        !cleanGithubUrl.includes("저장소이름");
+
+      if (isLocalOrigin && !hasCustomGithubUrl) {
         lobbyLocalWarn.classList.add("show");
       }
 
       let client = null;
       let connectTimeout = null;
       let helloInterval = null;
+      let victoryTimer = null;
       let rafId = null;
       let heroRafId = null;
+      let confettiRafId = null;
       let soundEnabled = true;
       let audioCtx = null;
 
@@ -825,6 +1112,195 @@
         confirmTapToggle.checked = true;
       }
       if (state.myNick) nickInput.value = state.myNick;
+
+      // ============================
+      // 꽃가루 파티클 엔진
+      // ============================
+      let confettiParticles = [];
+      let confettiEndTime = 0;
+
+      function stopConfetti() {
+        if (confettiRafId) {
+          cancelAnimationFrame(confettiRafId);
+          confettiRafId = null;
+        }
+        confettiParticles = [];
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+
+      function launchConfetti() {
+        stopConfetti();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        confettiCanvas.width = Math.round(w * dpr);
+        confettiCanvas.height = Math.round(h * dpr);
+        confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const colors = ["#fbbf24", "#f59e0b", "#fef3c7", "#34d399", "#fb7185", "#60a5fa"];
+        confettiParticles = [];
+        for (let i = 0; i < 95; i++) {
+          const fromLeft = i % 2 === 0;
+          const startX = fromLeft ? w * 0.18 + Math.random() * (w * 0.22) : w * 0.6 + Math.random() * (w * 0.22);
+          const startY = h * 0.45 + (Math.random() - 0.5) * 80;
+          const angle = (fromLeft ? -Math.PI * 0.35 : -Math.PI * 0.65) + (Math.random() - 0.5) * 0.75;
+          const speed = 5 + Math.random() * 9.5;
+          confettiParticles.push({
+            x: startX,
+            y: startY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2,
+            size: 5 + Math.random() * 6,
+            color: colors[i % colors.length],
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.24,
+            isCircle: i % 5 === 0,
+            alpha: 1,
+          });
+        }
+        confettiEndTime = performance.now() + 3300;
+
+        const tick = (now) => {
+          confettiCtx.clearRect(0, 0, w, h);
+          const fadeOut = now > confettiEndTime - 800;
+          let alive = 0;
+
+          for (const p of confettiParticles) {
+            p.vy += 0.22;
+            p.vx *= 0.99;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (fadeOut) p.alpha = Math.max(0, p.alpha - 0.025);
+            if (p.alpha <= 0 || p.y > h + 40) continue;
+            alive++;
+
+            confettiCtx.save();
+            confettiCtx.globalAlpha = p.alpha;
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate(p.rot);
+            confettiCtx.fillStyle = p.color;
+            if (p.isCircle) {
+              confettiCtx.beginPath();
+              confettiCtx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+              confettiCtx.fill();
+            } else {
+              confettiCtx.fillRect(-p.size * 0.5, -p.size * 0.28, p.size, p.size * 0.56);
+            }
+            confettiCtx.restore();
+          }
+
+          if (alive > 0 && now < confettiEndTime) {
+            confettiRafId = requestAnimationFrame(tick);
+          } else {
+            stopConfetti();
+          }
+        };
+        confettiRafId = requestAnimationFrame(tick);
+      }
+
+      // ============================
+      // 승리 / 결과 모달 제어
+      // ============================
+      function getPlayerNames() {
+        if (state.mode === "local") {
+          return { black: "플레이어 1", white: "플레이어 2" };
+        }
+        const myLabel = state.myNick || "나";
+        const oppLabel = state.oppNick || "상대방";
+        return state.myColor === BLACK
+          ? { black: myLabel, white: oppLabel }
+          : { black: oppLabel, white: myLabel };
+      }
+
+      function showVictoryModal(reasonText = "") {
+        clearTimeout(victoryTimer);
+        if (state.winner === 0) return;
+
+        const names = getPlayerNames();
+        vBlackName.textContent = names.black;
+        vWhiteName.textContent = names.white;
+        vBlackSide.classList.toggle("winner", state.winner === BLACK);
+        vWhiteSide.classList.toggle("winner", state.winner === WHITE);
+
+        vMoves.textContent = `${state.moves.length}수`;
+        vRule.textContent = state.rule === "renju" ? "렌주룰" : "일반룰";
+
+        vRematchBtn.disabled = state.mode === "online" && !state.connected;
+        vRematchBtn.textContent = state.rematchSent ? "⏳ 상대방 응답 대기 중..." : "🔄 다시 하기 (흑백 교대)";
+
+        let isCelebration = false;
+        let isDefeat = false;
+
+        if (state.winner === "draw") {
+          vEmblem.textContent = "🤝";
+          vKicker.textContent = "DRAW GAME";
+          vTitle.textContent = "치열한 무승부!";
+          vSub.textContent = "바둑판이 가득 찰 때까지 승부를 가리지 못했습니다.";
+        } else {
+          const winColorName = state.winner === BLACK ? "흑돌" : "백돌";
+          const winPlayerName = state.winner === BLACK ? names.black : names.white;
+
+          if (state.mode === "online") {
+            const iWon = state.winner === state.myColor;
+            if (iWon) {
+              isCelebration = true;
+              vEmblem.textContent = "🏆";
+              vKicker.textContent = "VICTORY";
+              vTitle.textContent = "승리했습니다!";
+              vSub.textContent = reasonText || `짜릿한 ${winColorName} 승리! 커피 한 잔 획득 ☕`;
+            } else {
+              isDefeat = true;
+              vEmblem.textContent = "☕";
+              vKicker.textContent = "DEFEAT";
+              vTitle.textContent = "아쉽게 패배...";
+              vSub.textContent = reasonText || `${winPlayerName}(${winColorName})님의 승리! 다음 판에 설욕하세요.`;
+            }
+          } else {
+            isCelebration = true;
+            vEmblem.textContent = "🏆";
+            vKicker.textContent = "WINNER";
+            vTitle.textContent = `${winPlayerName} 승리!`;
+            vSub.textContent = reasonText || `${winColorName}의 완승입니다! 커피 한 잔 가시죠 ☕`;
+          }
+        }
+
+        victoryBackdrop.classList.toggle("is-defeat", isDefeat);
+        victoryBackdrop.classList.add("show");
+        if (isCelebration) launchConfetti();
+      }
+
+      function scheduleVictoryModal(delayMs = 480, reasonText = "") {
+        clearTimeout(victoryTimer);
+        victoryTimer = setTimeout(() => {
+          if (state.winner !== 0) showVictoryModal(reasonText);
+        }, delayMs);
+      }
+
+      function hideVictoryModal() {
+        clearTimeout(victoryTimer);
+        victoryBackdrop.classList.remove("show", "is-defeat");
+        stopConfetti();
+      }
+
+      vInspectBtn.addEventListener("click", hideVictoryModal);
+      vRematchBtn.addEventListener("click", () => {
+        if (state.mode === "local") {
+          hideVictoryModal();
+          resetRound(true);
+          showToast("흑백을 교대해 새 판을 시작합니다!");
+        } else {
+          triggerRematch();
+          if (state.rematchSent) {
+            vRematchBtn.textContent = "⏳ 상대방 응답 대기 중...";
+            vRematchBtn.disabled = true;
+          }
+        }
+      });
+      vLeaveBtn.addEventListener("click", () => {
+        hideVictoryModal();
+        leaveBtn.click();
+      });
 
       // ============================
       // 로비 라이브 데모 오목판 (1안)
@@ -1523,9 +1999,11 @@
           if (!silent) {
             playWinSound();
             state.winAnim = { start: performance.now(), duration: 320 };
+            scheduleVictoryModal(480);
           }
         } else if (state.moves.length >= BOARD_SIZE * BOARD_SIZE) {
           state.winner = "draw";
+          if (!silent) scheduleVictoryModal(300);
         } else {
           state.turn = color === BLACK ? WHITE : BLACK;
         }
@@ -1540,6 +2018,7 @@
 
       function resetRound(swapColors = false) {
         stopAnimLoop();
+        hideVictoryModal();
         if (swapColors) state.hostColor = state.hostColor === BLACK ? WHITE : BLACK;
         if (state.mode === "online") {
           state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
@@ -1693,6 +2172,7 @@
               drawBoard();
               if (state.mode === "online") publishToPeer({ type: "resign" });
               appendChat("", "기권으로 대국이 종료되었습니다.", "sys");
+              showVictoryModal("기권으로 대국이 종료되었습니다.");
             },
           },
         ]);
@@ -1720,6 +2200,7 @@
 
       leaveBtn.addEventListener("click", () => {
         stopAnimLoop();
+        hideVictoryModal();
         if (state.mode === "online" && client && client.connected) {
           publishToPeer({ type: "peer_left" });
         }
@@ -1786,7 +2267,7 @@
 
         enterGameScreen("online");
         inviteBox.style.display = "flex";
-        inviteLocalWarn.classList.toggle("show", isLocalOrigin);
+        inviteLocalWarn.classList.toggle("show", isLocalOrigin && !hasCustomGithubUrl);
 
         connectHostToBroker(0, codePart);
       }
@@ -1807,7 +2288,12 @@
         setConnStatus("waiting", "방 생성 중...");
         relayLabel.textContent = broker.name;
 
-        const shareUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomId)}`;
+        // 방법 2: 로컬에서 열었더라도 GITHUB_URL이 설정되어 있으면 해당 주소로 링크 생성
+        const baseUrl =
+          isLocalOrigin && hasCustomGithubUrl
+            ? cleanGithubUrl
+            : `${location.origin}${location.pathname}`;
+        const shareUrl = `${baseUrl}?room=${encodeURIComponent(state.roomId)}`;
         inviteUrlInput.value = shareUrl;
         roomCodeLabel.textContent = `방 코드: ${state.roomId}`;
 
@@ -1816,7 +2302,7 @@
           clientId: "omok_" + state.myId + "_" + randomCode(4),
           clean: true,
           keepalive: 25,
-          connectTimeout: 5000,
+          connectTimeout: 4000,
           reconnectPeriod: 2000,
           will: {
             topic: getPubTopic(),
@@ -1832,7 +2318,7 @@
             try { client.end(true); } catch (_) {}
             connectHostToBroker(brokerIdx + 1, codePart);
           }
-        }, 5000);
+        }, 4200);
 
         client.on("connect", () => {
           if (settled) return;
@@ -1869,7 +2355,7 @@
         }
         try {
           if (targetId.includes("http") || targetId.includes("?room=")) {
-            const url = new URL(targetId.startsWith("http") ? targetId : location.origin + "/" + targetId);
+            const url = new URL(targetId.startsWith("http") ? targetId : "https://example.com/" + targetId);
             const param = url.searchParams.get("room");
             if (param) targetId = param;
           }
@@ -2020,6 +2506,7 @@
             computeForbiddenMap();
             updateUI();
             drawBoard();
+            if (state.winner !== 0) showVictoryModal();
             appendChat("", `${state.oppNick}님의 방에 입장했습니다!`, "sys");
             showToast("연결 성공! 대국을 시작합니다.");
             break;
@@ -2070,7 +2557,7 @@
             updateUI();
             drawBoard();
             appendChat("", `${state.oppNick}님이 기권했습니다.`, "sys");
-            showToast("상대방이 기권하여 승리했습니다!");
+            showVictoryModal(`${state.oppNick}님이 기권하여 승리했습니다!`);
             break;
 
           case "rematch_req":
@@ -2101,6 +2588,8 @@
 
           case "rematch_decline":
             state.rematchSent = false;
+            vRematchBtn.disabled = false;
+            vRematchBtn.textContent = "🔄 다시 하기 (흑백 교대)";
             showToast("상대방이 다시 하기를 거절했습니다.");
             break;
 
@@ -2108,6 +2597,7 @@
             if (state.connected && msg.from === state.oppId) {
               state.connected = false;
               state.oppId = "";
+              vRematchBtn.disabled = true;
               setConnStatus(state.role === "host" ? "waiting" : "", state.role === "host" ? "상대방 나감" : "연결 끊김");
               updateUI();
               appendChat("", "상대방이 방을 나갔습니다.", "sys");
