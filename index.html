@@ -36,9 +36,24 @@
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
     body:has(main.home-layout) > header { max-width: 1152px; }
+    body.local-test-open > header .header-right,
+    body.local-test-open > main { display: none; }
+    .local-test-panel { width: min(1220px, 100%); padding: 0 12px 12px; }
+    .local-test-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .local-test-tools button { padding: 8px 12px; }
+    .local-test-tools [aria-pressed="true"] { color: var(--text); border: 1px solid var(--accent); background: rgba(245, 158, 11, 0.22); }
+    .local-test-panel p { margin: 8px 0; color: var(--muted); font-size: 0.86rem; }
+    .local-test-panel iframe { display: block; width: 100%; height: 80vh; height: max(420px, calc(100dvh - 150px)); border: 1px solid var(--border); border-radius: 12px; }
+    .local-test-panel iframe[hidden] { display: none; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.12rem; letter-spacing: -0.02em; color: var(--text); }
     .brand-copy { display: grid; gap: 2px; }
+    .brand-release { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; }
     .game-version { color: var(--muted); font-size: 0.7rem; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+    .patch-notes-btn {
+      min-height: 26px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--panel-light); color: #fde68a; font-size: 0.72rem; letter-spacing: 0; white-space: nowrap;
+    }
+    .patch-notes-btn:hover, .patch-notes-btn:focus-visible { border-color: var(--accent); }
     .brand-dot {
       width: 22px; height: 22px; border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #6b6b6b, #0c0c0c);
@@ -157,11 +172,12 @@
     .create-card { display: flex; flex-direction: column; gap: 14px; }
     .section-title { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-    .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(0, 0, 0, 0.28); padding: 5px; border-radius: 14px; border: 1px solid rgba(255, 225, 190, 0.08); }
-    .rule-option { background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 10px; text-align: center; color: var(--muted); }
-    .rule-option.active { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.36); color: #fde68a; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12); }
-    .rule-option .r-name { font-weight: 700; font-size: 0.88rem; display: block; }
-    .rule-option .r-desc { font-size: 0.72rem; opacity: 0.78; margin-top: 3px; display: block; line-height: 1.32; font-weight: 400; }
+    .timer-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .timer-option { position: relative; cursor: pointer; }
+    .timer-option input { position: absolute; opacity: 0; }
+    .timer-option span { display: block; padding: 10px 2px; background: var(--panel-light); border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+    .timer-option input:checked + span { background: rgba(245, 158, 11, 0.16); border-color: var(--accent); color: #fde68a; }
+    .timer-option input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.78rem; }
     .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: rgba(255, 225, 190, 0.1); }
@@ -208,7 +224,7 @@
     .players-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
     .player-card {
       background: var(--panel); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 11px;
-      display: flex; align-items: center; gap: 9px; min-width: 0; transition: border-color 0.2s, box-shadow 0.2s;
+      display: flex; align-items: center; gap: 9px; min-width: 0; position: relative; transition: border-color 0.2s, box-shadow 0.2s;
     }
     .player-card.active-turn { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.3), 0 6px 18px rgba(245, 158, 11, 0.14); }
     .stone-icon { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; }
@@ -218,10 +234,18 @@
     .player-name { font-weight: 700; font-size: 0.91rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; color: var(--text); }
     .me-tag { font-size: 0.66rem; background: rgba(245, 158, 11, 0.2); color: #fcd34d; padding: 1px 6px; border-radius: 6px; font-weight: 700; flex-shrink: 0; }
     .player-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
-    .player-card { position: relative; }
-    .player-profile-btn { padding: 4px 6px; border-radius: 6px; background: var(--panel-light); color: var(--accent); font-size: 0.72rem; white-space: nowrap; }
+    .forbidden-rules-btn {
+      position: relative; z-index: 1; margin-top: 3px; padding: 3px 5px;
+      border: 1px solid rgba(248, 113, 113, 0.35); border-radius: 6px;
+      background: rgba(248, 113, 113, 0.1); color: #fecaca; font-size: 0.7rem; white-space: nowrap;
+    }
+    .forbidden-rules-btn:hover, .forbidden-rules-btn:focus-visible { background: rgba(248, 113, 113, 0.22); }
+    .player-profile-btn {
+      flex-shrink: 0; min-height: 34px; padding: 5px 9px; border: 1px solid var(--accent);
+      border-radius: 8px; background: rgba(245, 158, 11, 0.16); color: #fde68a; font-size: 0.78rem; font-weight: 800; white-space: nowrap;
+    }
     .player-profile-btn::before { content: ""; position: absolute; inset: 0; border-radius: 14px; }
-    .player-profile-btn:hover, .player-profile-btn:focus-visible { color: var(--text); }
+    .player-profile-btn:hover, .player-profile-btn:focus-visible { color: var(--text); background: rgba(245, 158, 11, 0.3); }
     .player-profile-btn:active:not(:disabled) { transform: none; }
     .nick-edit-btn {
       flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 248, 235, 0.06);
@@ -231,6 +255,35 @@
 
     .center-meta { text-align: center; font-size: 0.78rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; align-items: center; }
     .rule-pill { padding: 3px 9px; border-radius: 999px; background: var(--panel-light); border: 1px solid var(--border); font-weight: 600; color: var(--text); font-size: 0.74rem; }
+    .turn-clock { min-width: 3.5em; padding: 4px 8px; border-radius: 8px; color: var(--text); background: var(--panel-light); font-size: 1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .turn-clock.urgent {
+      position: relative; color: #fff1f2; background: #991b1b; outline: 1px solid #fca5a5;
+      box-shadow: 0 0 15px rgba(239, 68, 68, 0.75); animation: clock-pulse 0.78s ease-out infinite;
+    }
+    .turn-clock.urgent::after { content: ""; position: absolute; inset: 0; border: 2px solid #fca5a5; border-radius: inherit; pointer-events: none; animation: clock-ring 0.78s ease-out infinite; }
+    .turn-clock.urgent.critical, .turn-clock.urgent.critical::after { animation-duration: 0.48s; }
+    .players-bar:has(.turn-clock.urgent) .player-card.active-turn { border-color: #f87171; box-shadow: 0 0 14px rgba(239, 68, 68, 0.48); }
+    @keyframes clock-pulse {
+      0%, 100% { transform: scale(1); }
+      24% { transform: scale(1.17) rotate(-3deg); }
+      46% { transform: scale(1.08) rotate(2deg); }
+    }
+    @keyframes clock-ring { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.45); } }
+    @media (prefers-reduced-motion: reduce) {
+      .turn-clock.urgent, .turn-clock.urgent::after { animation: none; }
+    }
+    .wait-timer { color: var(--muted); font-size: 0.85rem; }
+    .spectator-list { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0; margin: 10px 0 0; }
+    .spectator-list li { padding: 3px 7px; border-radius: 8px; background: var(--panel-light); color: var(--text-body); overflow-wrap: anywhere; font-size: 0.83rem; }
+    .spectator-list .spectator-empty { padding: 0; background: transparent; color: var(--muted); }
+    #game-screen.is-watching .actions-grid { grid-template-columns: 1fr; }
+    #game-screen.is-watching .toggle-label { display: none; }
+    #game-screen.is-watching .emoji-bar { display: none; }
+    #game-screen.is-watching #omok-board { cursor: default; }
+    @media (max-width: 460px) {
+      .player-card:has(.player-profile-btn:not([hidden])) { padding-bottom: 31px; }
+      .player-profile-btn:not([hidden]) { position: absolute; left: 7px; right: 7px; bottom: 4px; min-height: 24px; padding: 2px 4px; }
+    }
 
     .board-wrap {
       position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden;
@@ -517,6 +570,18 @@
     .modal p { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
     .modal-btns { display: flex; gap: 10px; justify-content: center; }
     .modal-btns button { flex: 1; }
+    .patch-notes-dialog {
+      width: min(520px, calc(100% - 28px)); max-height: 82vh; max-height: 82dvh;
+      padding: 19px 21px; border: 1px solid var(--border); border-radius: 16px;
+      color: var(--text-body); background: var(--panel); box-shadow: 0 24px 55px rgba(0,0,0,0.65);
+    }
+    .patch-notes-dialog::backdrop { background: rgba(0, 0, 0, 0.68); }
+    .patch-notes-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .patch-notes-heading h2 { margin: 0; font-size: 1.2rem; color: var(--text); }
+    .patch-notes-heading button { padding: 7px 11px; }
+    .patch-notes-entry { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .patch-notes-entry h3 { margin: 0 0 6px; color: #fde68a; font-size: 0.95rem; }
+    .patch-notes-entry ul { margin: 0; padding-inline-start: 1.2em; font-size: 0.9rem; line-height: 1.58; }
     .toast {
       position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px); background: #1d1510; color: #fef3c7;
       border: 1px solid rgba(245, 195, 130, 0.25); padding: 10px 16px; border-radius: 999px; font-size: 0.88rem; font-weight: 600;
@@ -533,7 +598,10 @@
       <div class="brand-dot"></div>
       <div class="brand-copy">
         <span>오목왕</span>
-        <span id="game-version" class="game-version">버전 확인 불가</span>
+        <div class="brand-release">
+          <span id="game-version" class="game-version">버전 확인 불가</span>
+          <button id="patch-notes-btn" type="button" class="patch-notes-btn" aria-haspopup="dialog">패치노트</button>
+        </div>
       </div>
     </div>
     <div class="header-right">
@@ -579,6 +647,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="account-logout-btn" type="button" class="btn-secondary" hidden>로그아웃</button>
+          <button id="local-test-btn" type="button" class="btn-secondary" hidden>1인 테스트</button>
           <button id="local-mode-btn" class="btn-secondary" style="padding:8px 13px; font-size:0.84rem;">오프라인 2인 대전</button>
         </div>
       </div>
@@ -592,16 +661,11 @@
             <input id="room-title-input" type="text" maxlength="22" placeholder="예: 아메리카노 한 잔 내기!" />
           </div>
           <div class="field">
-            <label>게임 규칙 선택</label>
-            <div class="rule-grid">
-              <button type="button" class="rule-option active" data-rule="renju">
-                <span class="r-name">렌주룰 (추천)</span>
-                <span class="r-desc">흑: 3·3 / 4·4 / 장목 금수<br>백: 금수 없음</span>
-              </button>
-              <button type="button" class="rule-option" data-rule="free">
-                <span class="r-name">일반룰 (자유)</span>
-                <span class="r-desc">금수 없이 5목 이상<br>만들면 즉시 승리</span>
-              </button>
+            <label id="turn-limit-label">타이머</label>
+            <div class="timer-options" role="radiogroup" aria-labelledby="turn-limit-label">
+              <label class="timer-option"><input type="radio" name="turn-limit" value="15" /><span>15초</span></label>
+              <label class="timer-option"><input type="radio" name="turn-limit" value="20" /><span>20초</span></label>
+              <label class="timer-option"><input type="radio" name="turn-limit" value="0" checked /><span>제한 없음</span></label>
             </div>
           </div>
           <button id="create-room-btn" class="btn-primary">방 만들고 대기실 입장</button>
@@ -657,13 +721,15 @@
             <div class="player-info">
               <div class="player-name" id="name-black">흑돌</div>
               <div class="player-sub" id="sub-black">선공</div>
+              <button type="button" id="forbidden-rules-btn" class="forbidden-rules-btn" hidden>× 금수 안내</button>
             </div>
             <button type="button" id="edit-black-btn" class="nick-edit-btn" title="닉네임 수정">✏️</button>
-            <button type="button" id="profile-black-btn" class="player-profile-btn" aria-label="상대 프로필 보기" hidden>전적</button>
+            <button type="button" id="profile-black-btn" class="player-profile-btn" aria-label="상대 전적 보기" hidden>📊 전적 보기</button>
           </div>
 
           <div class="center-meta">
-            <span class="rule-pill" id="rule-badge">렌주룰</span>
+            <span class="rule-pill">렌주룰</span>
+            <span id="turn-clock" class="turn-clock" role="timer" aria-label="현재 차례 남은 시간" hidden></span>
             <span id="move-count">0수</span>
           </div>
 
@@ -674,7 +740,7 @@
               <div class="player-sub" id="sub-white">후공</div>
             </div>
             <button type="button" id="edit-white-btn" class="nick-edit-btn" title="닉네임 수정">✏️</button>
-            <button type="button" id="profile-white-btn" class="player-profile-btn" aria-label="상대 프로필 보기" hidden>전적</button>
+            <button type="button" id="profile-white-btn" class="player-profile-btn" aria-label="상대 전적 보기" hidden>📊 전적 보기</button>
           </div>
         </div>
 
@@ -691,6 +757,7 @@
           <div id="wait-panel" class="wait-panel">
             <div class="wait-card">
               <span class="wait-kicker" id="wait-room-name">대국 대기실</span>
+              <span class="wait-timer" id="wait-timer"></span>
               <h3 class="wait-title" id="wait-title">상대방을 기다리는 중...</h3>
               <div class="wait-slots">
                 <div class="wait-slot">
@@ -734,12 +801,17 @@
           </div>
         </div>
 
+        <section class="card" id="spectator-card" aria-labelledby="spectator-title" hidden>
+          <strong id="spectator-title">관전자 <span id="spectator-count">0명</span></strong>
+          <ul class="spectator-list" id="spectator-list" aria-live="polite"><li class="spectator-empty">관전자 없음</li></ul>
+        </section>
+
         <div class="card chat-card" id="chat-card">
           <div class="chat-title">
-            <span>💬 대화창</span>
+            <span id="chat-title">💬 대화창</span>
             <span id="relay-label" style="font-size:0.75rem; color:var(--muted); font-weight:500;">실시간 중계</span>
           </div>
-          <div id="chat-messages" class="chat-messages"></div>
+          <div id="chat-messages" class="chat-messages" role="log" aria-labelledby="chat-title"></div>
           <div class="emoji-bar">
             <button class="emoji-btn" data-emoji="👍" title="좋아요">👍</button>
             <button class="emoji-btn" data-emoji="👏" title="박수">👏</button>
@@ -758,6 +830,18 @@
       </div>
     </section>
   </main>
+
+  <section id="local-test-panel" class="local-test-panel" aria-label="1인 테스트" hidden>
+    <div class="local-test-tools" role="group" aria-label="테스트 화면">
+      <button type="button" class="btn-secondary" data-test-seat="host" aria-pressed="true">방장</button>
+      <button type="button" class="btn-secondary" data-test-seat="guest" aria-pressed="false">상대</button>
+      <button type="button" class="btn-secondary" data-test-seat="viewer" aria-pressed="false">관전자</button>
+      <button type="button" class="btn-secondary" data-test-seat="viewer2" aria-pressed="false">관전자 2</button>
+      <button type="button" class="btn-secondary" id="local-test-close">테스트 종료</button>
+    </div>
+    <p>방장 화면에서 방을 만들고, 상대 화면에서 입장하세요. 게임을 시작하면 관전자 화면에서 관전할 수 있습니다.</p>
+    <div id="local-test-frames"></div>
+  </section>
 
   <!-- 선공 정하기 룰렛 & 미니게임 -->
   <div id="mg-backdrop" class="mg-backdrop">
@@ -852,7 +936,7 @@
       <p class="victory-sub" id="v-sub">환상적인 5목 완성!</p>
       <div class="victory-matchup">
         <div class="v-side" id="v-black-side"><div class="stone-icon black"></div><div class="v-side-name" id="v-black-name">흑돌</div></div>
-        <div class="v-stats"><strong id="v-moves">0수</strong><span id="v-rule">렌주룰</span></div>
+        <div class="v-stats"><strong id="v-moves">0수</strong><span>렌주룰</span></div>
         <div class="v-side" id="v-white-side"><div class="stone-icon white"></div><div class="v-side-name" id="v-white-name">백돌</div></div>
       </div>
       <div class="victory-actions">
@@ -876,6 +960,46 @@
 
   <div id="toast" class="toast"></div>
 
+  <dialog id="patch-notes-dialog" class="patch-notes-dialog" aria-labelledby="patch-notes-title">
+    <div class="patch-notes-heading">
+      <h2 id="patch-notes-title">패치노트</h2>
+      <form method="dialog"><button type="submit" class="btn-secondary" autofocus>닫기</button></form>
+    </div>
+    <section class="patch-notes-entry">
+      <h3>1.0.8</h3>
+      <ul><li>버전 옆의 패치노트 버튼에서 버전별 변경 사항을 확인할 수 있습니다.</li></ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.7</h3>
+      <ul><li>흑돌 카드에 삼삼·사사·장목과 빨간 × 표시를 설명하는 금수 안내를 추가했습니다.</li></ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.6</h3>
+      <ul>
+        <li>관전 화면에서 흑돌과 백돌의 승패와 승률을 확인할 수 있습니다.</li>
+        <li>같은 방의 관전자끼리 채팅할 수 있습니다.</li>
+      </ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.5</h3>
+      <ul><li>개발자 PC에서 방장·상대·관전자 화면을 번갈아 확인하는 1인 테스트 모드를 추가했습니다.</li></ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.4</h3>
+      <ul>
+        <li>로비에서 진행 중인 대국을 실시간으로 관전하고, 관전자 목록을 볼 수 있습니다.</li>
+        <li>5초 이하 타이머 효과를 강화하고, 상대 전적 버튼을 더 눈에 띄게 만들었습니다.</li>
+      </ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.3</h3>
+      <ul>
+        <li>모든 대국에 렌주룰을 적용했습니다.</li>
+        <li>방을 만들 때 타이머를 15초, 20초 또는 제한 없음으로 설정할 수 있습니다.</li>
+      </ul>
+    </section>
+  </dialog>
+
   <script>
     (() => {
       const GITHUB_URL = "https://hb3128.github.io/omok/";
@@ -884,7 +1008,7 @@
       const BOARD_COLUMNS = "ABCDEFGHJKLMNOPQRST";
       const STAR_LINES = [3, 9, 15];
       const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
-      const TOPIC_PREFIX = "omok-kr-v4/";
+      const TOPIC_PREFIX = "omok-kr-v5/";
       const DIR_TOPIC_PREFIX = TOPIC_PREFIX + "rooms/";
       const BROKERS = [
         { name: "EMQX(8084)", url: "wss://broker.emqx.io:8084/mqtt" },
@@ -899,8 +1023,27 @@
       };
 
       const $ = (id) => document.getElementById(id);
+      const onLoopback = ["localhost", "127.0.0.1"].includes(location.hostname);
+      const localTestRole = onLoopback && new URLSearchParams(location.search).get("omok-test-seat");
+      let testSeat = null;
+      if (localTestRole) {
+        try {
+          if (window.parent !== window && window.parent.location.origin === location.origin) {
+            testSeat = window.parent.getOmokTestSeat?.(window, localTestRole);
+          }
+        } catch (_) {}
+        if (!testSeat) return;
+      }
+      const gameStorage = testSeat?.storage || localStorage;
+      const relay = testSeat?.relay || window.mqtt;
+      if (testSeat) BROKERS.splice(0, BROKERS.length, { name: "로컬 테스트", url: "local-test" });
       const gameVersion = window.OMOK_GAME_VERSION?.number;
       if (gameVersion) $("game-version").textContent = `버전 ${gameVersion}`;
+      const patchNotesDialog = $("patch-notes-dialog");
+      $("patch-notes-btn").addEventListener("click", () => {
+        patchNotesDialog.showModal();
+        patchNotesDialog.scrollTop = 0;
+      });
 
       const nickScreen = $("nick-screen"), lobbyScreen = $("lobby-screen"), gameScreen = $("game-screen"), inviteBox = $("invite-box");
       const layoutRoot = $("game-layout-root");
@@ -913,8 +1056,12 @@
       const recordDates = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" });
       const rateFormatter = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFractionDigits: 1 });
       const recordLabels = { win: "승리", loss: "패배", pending: "미확인" };
-      const firebaseConfig = location.protocol === "file:" ? null : window.OMOK_FIREBASE_CONFIG;
+      const firebaseConfig = testSeat || location.protocol === "file:" ? null : window.OMOK_FIREBASE_CONFIG;
       let accounts = null, accountUser = null, recordsRequest = 0;
+      const localTestButton = $("local-test-btn"), localTestPanel = $("local-test-panel"), localTestFrames = $("local-test-frames");
+      const testRoleButtons = [...localTestPanel.querySelectorAll("[data-test-seat]")];
+      const testOwnerKey = "omok_local_test_owner";
+      let localTest = null;
       const joinCodeInput = $("join-code-input"), roomsListEl = $("rooms-list"), roomsCountEl = $("rooms-count"), lobbyBrokerBadge = $("lobby-broker-badge");
       const inviteUrlInput = $("invite-url-input"), roomCodeLabel = $("room-code-label");
       const connBadge = $("conn-badge"), connText = $("conn-text"), soundBtn = $("sound-btn"), relayLabel = $("relay-label");
@@ -923,15 +1070,17 @@
       const canvas = $("omok-board"), ctx = canvas.getContext("2d"), reactionLayer = $("reaction-layer");
       const cardBlack = $("card-black"), cardWhite = $("card-white");
       const nameBlack = $("name-black"), nameWhite = $("name-white"), subBlack = $("sub-black"), subWhite = $("sub-white");
+      const forbiddenRulesBtn = $("forbidden-rules-btn");
       const editBlackBtn = $("edit-black-btn"), editWhiteBtn = $("edit-white-btn");
       const profileBlackBtn = $("profile-black-btn"), profileWhiteBtn = $("profile-white-btn");
-      const ruleBadge = $("rule-badge"), moveCountEl = $("move-count");
+      const spectatorCard = $("spectator-card"), spectatorCount = $("spectator-count"), spectatorList = $("spectator-list");
+      const turnClock = $("turn-clock"), moveCountEl = $("move-count");
       const turnHint = $("turn-hint"), resultBanner = $("result-banner"), resultText = $("result-text"), confirmTapToggle = $("confirm-tap-toggle");
       const undoBtn = $("undo-btn"), rematchBtn = $("rematch-btn"), bannerRematchBtn = $("banner-rematch-btn"), resignBtn = $("resign-btn"), leaveBtn = $("leave-btn");
-      const chatCard = $("chat-card"), chatMessages = $("chat-messages"), chatInput = $("chat-input"), chatSendBtn = $("chat-send-btn");
+      const chatCard = $("chat-card"), chatTitle = $("chat-title"), chatMessages = $("chat-messages"), chatInput = $("chat-input"), chatSendBtn = $("chat-send-btn");
       const chatRestriction = $("chat-restriction"), reactionButtons = document.querySelectorAll(".emoji-btn");
 
-      const waitPanel = $("wait-panel"), waitRoomName = $("wait-room-name"), waitTitle = $("wait-title");
+      const waitPanel = $("wait-panel"), waitRoomName = $("wait-room-name"), waitTitle = $("wait-title"), waitTimer = $("wait-timer");
       const waitHostName = $("wait-host-name"), waitGuestName = $("wait-guest-name"), waitGuestBadge = $("wait-guest-badge");
       const waitHostActions = $("wait-host-actions"), waitGuestActions = $("wait-guest-actions"), hostStartBtn = $("host-start-btn");
 
@@ -945,7 +1094,7 @@
 
       const victoryBackdrop = $("victory-backdrop"), vEmblem = $("v-emblem"), vKicker = $("v-kicker"), vTitle = $("v-title"), vSub = $("v-sub");
       const vBlackSide = $("v-black-side"), vWhiteSide = $("v-white-side"), vBlackName = $("v-black-name"), vWhiteName = $("v-white-name");
-      const vMoves = $("v-moves"), vRule = $("v-rule"), vRematchBtn = $("v-rematch-btn"), vInspectBtn = $("v-inspect-btn"), vLeaveBtn = $("v-leave-btn");
+      const vMoves = $("v-moves"), vRematchBtn = $("v-rematch-btn"), vInspectBtn = $("v-inspect-btn"), vLeaveBtn = $("v-leave-btn");
       const modalBackdrop = $("modal-backdrop"), modalTitle = $("modal-title"), modalDesc = $("modal-desc"), modalInput = $("modal-input"), modalBtns = $("modal-btns");
       let modalRevision = 0;
       const toastEl = $("toast");
@@ -959,7 +1108,7 @@
       let connectTimeout = null, helloInterval = null, victoryTimer = null;
       let rafId = null, heroRafId = null, confettiRafId = null;
       let mgBag = [], lastMgGame = "";
-      try { lastMgGame = localStorage.getItem("omok_last_mg") || ""; } catch (_) {}
+      try { lastMgGame = gameStorage.getItem("omok_last_mg") || ""; } catch (_) {}
 
       const activeRooms = new Map();
       let pendingRoomFromUrl = new URLSearchParams(location.search).get("room") || "";
@@ -977,7 +1126,7 @@
         }
         const picked = mgBag.pop();
         lastMgGame = picked;
-        try { localStorage.setItem("omok_last_mg", picked); } catch (_) {}
+        try { gameStorage.setItem("omok_last_mg", picked); } catch (_) {}
         return picked;
       }
 
@@ -990,17 +1139,25 @@
 
       const state = {
         screen: "nick", // 'nick' | 'lobby' | 'game'
-        mode: "lobby",  // 'lobby' | 'online' | 'local'
-        role: null, rule: "renju", roomId: "", roomTitle: "", brokerIdx: 0, myId: "", oppId: "",
+        mode: "lobby",  // 'lobby' | 'online' | 'local' | 'spectator'
+        role: null, roomId: "", roomTitle: "", brokerIdx: 0, myId: "", oppId: "",
+        turnLimit: 0, turnDeadline: 0, turnRevision: 0, peerReady: false,
         opponentUid: "", roundId: "", resultReported: false,
-        myNick: localStorage.getItem("omok_nick") || "", oppNick: "대기 중...",
+        myNick: gameStorage.getItem("omok_nick") || "", oppNick: "대기 중...",
         localBlackNick: "플레이어 1", localWhiteNick: "플레이어 2",
         board: createEmptyBoard(), moves: [], turn: BLACK, hostColor: BLACK, myColor: BLACK,
-        winner: 0, winLine: [], forbidden: createEmptyBoolBoard(), hover: null, pendingTap: null,
+        winner: 0, winLine: [], resultReason: "", forbidden: createEmptyBoolBoard(), hover: null, pendingTap: null,
         anim: null, winActionAnim: null,
         rematchSent: false, rematchReceived: false, connected: false,
         gameStarted: false, inMiniGame: false, firstTurnDecided: false,
       };
+
+      const spectators = new Map();
+      const watch = {
+        hostId: "", names: [], players: null, playerUids: {}, notice: "", revision: 0, queued: false, heartbeat: null,
+        chatEnabled: false, chatRevision: 0, messageId: 0,
+      };
+      let directoryStatus = "";
 
       const mg = {
         game: "nigiri", myChoice: null, oppChoice: null, resolved: false,
@@ -1058,7 +1215,7 @@
           return;
         }
         state.myNick = val;
-        localStorage.setItem(nicknameKey(), val);
+        gameStorage.setItem(nicknameKey(), val);
 
         if (pendingRoomFromUrl) {
           const code = pendingRoomFromUrl;
@@ -1079,6 +1236,148 @@
         return accountUser ? `omok_nick_${accountUser.uid}` : "omok_nick";
       }
 
+      function canOpenLocalTest() {
+        if (!onLoopback || window.parent !== window || !accountUser?.uid) return false;
+        const owner = localStorage.getItem(testOwnerKey);
+        return !owner || owner === accountUser.uid;
+      }
+
+      function createTestRelay() {
+        const connections = new Set();
+        const retained = new Map();
+        const matches = (filter, topic) => filter.endsWith("/+")
+          ? topic.startsWith(filter.slice(0, -1)) && !topic.slice(filter.length - 1).includes("/")
+          : filter === topic;
+
+        return {
+          connect() {
+            const handlers = new Map();
+            const filters = new Set();
+            const socket = {
+              connected: true,
+              on(event, handler) { handlers.set(event, handler); },
+              subscribe(topics, options, callback) {
+                const requested = [topics].flat();
+                requested.forEach((filter) => filters.add(filter));
+                for (const [topic, message] of retained) {
+                  if (requested.some((filter) => matches(filter, topic))) {
+                    queueMicrotask(() => connection.deliver(topic, message));
+                  }
+                }
+                callback?.(null);
+              },
+              publish(topic, message, options) {
+                if (!socket.connected) return;
+                if (options?.retain) {
+                  if (message) retained.set(topic, message);
+                  else retained.delete(topic);
+                }
+                for (const recipient of connections) {
+                  if (recipient.accepts(topic)) queueMicrotask(() => recipient.deliver(topic, message));
+                }
+              },
+              end() { socket.connected = false; connections.delete(connection); },
+            };
+            const connection = {
+              accepts: (topic) => [...filters].some((filter) => matches(filter, topic)),
+              deliver: (topic, message) => { if (socket.connected) handlers.get("message")?.(topic, message); },
+              close: socket.end,
+            };
+            connections.add(connection);
+            queueMicrotask(() => { if (socket.connected) handlers.get("connect")?.(); });
+            return socket;
+          },
+          close() {
+            for (const connection of connections) connection.close();
+            retained.clear();
+          },
+        };
+      }
+
+      function createTestAccounts() {
+        const reportsByPlayer = new Map();
+        function getMatches(uid) {
+          return [...(reportsByPlayer.get(uid)?.values() || [])].reverse();
+        }
+        function getTotals(matches) {
+          return {
+            win: matches.filter((match) => match.outcome === "win").length,
+            loss: matches.filter((match) => match.outcome === "loss").length,
+          };
+        }
+        return {
+          async reportResult(report) {
+            if (report.outcome === "draw") return;
+            if (!reportsByPlayer.has(report.authorUid)) reportsByPlayer.set(report.authorUid, new Map());
+            reportsByPlayer.get(report.authorUid).set(report.roundId, { ...report, finishedAt: Date.now() });
+          },
+          async loadRecords(uid) {
+            const matches = getMatches(uid);
+            return { totals: getTotals(matches), recent: matches.slice(0, 10) };
+          },
+          async loadProfile(uid) { return getTotals(getMatches(uid)); },
+        };
+      }
+
+      function selectTestSeat(role) {
+        if (!localTest) return;
+        for (const [seat, { frame }] of localTest.seats) frame.hidden = seat !== role;
+        for (const button of testRoleButtons) {
+          button.setAttribute("aria-pressed", String(button.dataset.testSeat === role));
+        }
+      }
+
+      function openLocalTest() {
+        if (!canOpenLocalTest() || localTest || state.screen !== "lobby") return;
+        localStorage.setItem(testOwnerKey, accountUser.uid);
+        stopLobbyDirectory();
+        localTest = { relay: createTestRelay(), accounts: createTestAccounts(), seats: new Map() };
+        window.getOmokTestSeat = (source, role) => {
+          const seat = localTest?.seats.get(role);
+          return seat?.frame.contentWindow === source ? seat.config : null;
+        };
+        localTestPanel.hidden = false;
+        document.body.classList.add("local-test-open");
+        for (const [role, nick] of [
+          ["host", "테스트 방장"], ["guest", "테스트 상대"], ["viewer", "테스트 관전자"], ["viewer2", "테스트 관전자 2"],
+        ]) {
+          const frame = document.createElement("iframe");
+          const storage = new Map();
+          frame.title = nick;
+          frame.hidden = role !== "host";
+          const url = new URL(location.pathname, location.origin);
+          url.searchParams.set("omok-test-seat", role);
+          localTest.seats.set(role, {
+            frame, config: {
+              uid: `local_test_${role}`, nick, relay: localTest.relay, accounts: localTest.accounts,
+              storage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)) },
+            },
+          });
+          frame.src = url.href;
+          localTestFrames.appendChild(frame);
+        }
+        selectTestSeat("host");
+        testRoleButtons[0].focus();
+      }
+
+      function closeLocalTest(returnToLobby = true) {
+        if (!localTest) return;
+        localTest.relay.close();
+        delete window.getOmokTestSeat;
+        localTest = null;
+        localTestFrames.replaceChildren();
+        localTestPanel.hidden = true;
+        document.body.classList.remove("local-test-open");
+        if (returnToLobby) {
+          showScreen("lobby");
+          localTestButton.focus();
+        }
+      }
+
+      localTestButton.addEventListener("click", openLocalTest);
+      $("local-test-close").addEventListener("click", () => closeLocalTest());
+      testRoleButtons.forEach((button) => button.addEventListener("click", () => selectTestSeat(button.dataset.testSeat)));
+
       async function initializeAccounts() {
         nickField.hidden = true;
         nickConfirmBtn.hidden = true;
@@ -1091,9 +1390,11 @@
           accounts.observeUser((user) => {
             const accountChanged = accountUser && accountUser.uid !== user?.uid;
             if (accountChanged && state.screen === "game") leaveBtn.click();
+            if (accountChanged && localTest) closeLocalTest(false);
             accountUser = user;
             const signedIn = Boolean(user);
-            state.myNick = signedIn ? localStorage.getItem(nicknameKey()) || "" : "";
+            localTestButton.hidden = !canOpenLocalTest();
+            state.myNick = signedIn ? gameStorage.getItem(nicknameKey()) || "" : "";
             nickInput.value = state.myNick;
             nickField.hidden = !signedIn;
             nickConfirmBtn.hidden = !signedIn;
@@ -1175,28 +1476,33 @@
 
       recordsRefresh.addEventListener("click", loadLobbyRecords);
 
-      async function openOpponentProfile() {
-        if (!canViewOpponentProfile()) return;
-        const { opponentUid, roomId } = state;
+      function profileUidForColor(color) {
+        if (!accountUser || !state.connected) return "";
+        if (state.mode === "spectator") return watch.playerUids[color] || "";
+        return state.mode === "online" && color !== state.myColor ? state.opponentUid : "";
+      }
+
+      async function openPlayerProfile(color) {
+        const uid = profileUidForColor(color);
+        if (!uid) return;
+        const { roomId, mode } = state;
+        const names = getPlayerNames();
+        const nickname = color === BLACK ? names.black : names.white;
         const close = [{ label: "닫기", className: "btn-secondary" }];
-        const revision = showModal(`${state.oppNick} 전적`, "전적을 불러오는 중…", close);
+        const revision = showModal(`${nickname} 전적`, "전적을 불러오는 중…", close);
         const isCurrent = () => modalRevision === revision && state.roomId === roomId
-          && state.opponentUid === opponentUid && canViewOpponentProfile();
+          && state.mode === mode && profileUidForColor(color) === uid;
         try {
-          const totals = await accounts.loadProfile(opponentUid);
+          const totals = await accounts.loadProfile(uid);
           if (isCurrent()) modalDesc.textContent = `전체 ${formatRecordTotals(totals)}`;
         } catch (error) {
-          console.error("Opponent profile could not be loaded", error);
+          console.error("Player profile could not be loaded", error);
           if (isCurrent()) modalDesc.textContent = "전적을 불러오지 못했습니다. 다시 열어 주세요.";
         }
       }
 
-      function canViewOpponentProfile() {
-        return Boolean(accountUser && state.mode === "online" && state.connected && state.opponentUid);
-      }
-
-      profileBlackBtn.addEventListener("click", openOpponentProfile);
-      profileWhiteBtn.addEventListener("click", openOpponentProfile);
+      profileBlackBtn.addEventListener("click", () => openPlayerProfile(BLACK));
+      profileWhiteBtn.addEventListener("click", () => openPlayerProfile(WHITE));
 
       lobbyEditNickBtn.addEventListener("click", () => {
         showModal("닉네임 변경", "새 닉네임을 입력하세요 (최대 14자).", [
@@ -1209,7 +1515,7 @@
               state.myNick = v;
               nickInput.value = v;
               lobbyMyNick.textContent = v;
-              localStorage.setItem(nicknameKey(), v);
+              gameStorage.setItem(nicknameKey(), v);
               showToast("닉네임이 변경되었습니다.");
             },
           },
@@ -1243,7 +1549,7 @@
         lobbyBrokerBadge.textContent = `${broker.name} 연결 중...`;
         let settled = false;
 
-        lobbyClient = mqtt.connect(broker.url, {
+        lobbyClient = relay.connect(broker.url, {
           clientId: "omok_lobby_" + randomCode(8),
           clean: true, keepalive: 25, connectTimeout: 4500, reconnectPeriod: 3000,
         });
@@ -1345,25 +1651,26 @@
           const hostSpan = document.createElement("span");
           hostSpan.textContent = `👑 ${r.hostNick || "방장"}`;
 
-          const ruleTag = document.createElement("span");
-          ruleTag.className = "room-tag";
-          ruleTag.textContent = r.rule === "renju" ? "렌주룰" : "일반룰";
+          const timerTag = document.createElement("span");
+          timerTag.className = "room-tag";
+          timerTag.textContent = formatTurnLimit(normalizeTurnLimit(r.turnLimit));
 
-          const isFull = (r.players || 1) >= 2 || r.status === "playing";
+          const canWatch = r.status === "playing" && typeof r.hostId === "string";
+          const isFull = (r.players || 1) >= 2 || r.status === "playing" || r.status === "finished";
           const statusTag = document.createElement("span");
           statusTag.className = "room-tag " + (isFull ? "full" : "open");
           statusTag.textContent = r.status === "playing"
             ? "2/2명 · 대국 중"
-            : (isFull ? "2/2명 · 대기실" : "1/2명 · 입장 가능");
+            : r.status === "finished" ? "대국 종료" : (isFull ? "2/2명 · 대기실" : "1/2명 · 입장 가능");
 
-          meta.append(hostSpan, ruleTag, statusTag);
+          meta.append(hostSpan, timerTag, statusTag);
           info.append(title, meta);
 
           const btn = document.createElement("button");
-          btn.className = isFull ? "btn-secondary room-join-btn" : "btn-primary room-join-btn";
-          btn.textContent = isFull ? "만원" : "입장";
-          btn.disabled = isFull;
-          btn.addEventListener("click", () => joinOnlineRoom(r.roomId));
+          btn.className = isFull && !canWatch ? "btn-secondary room-join-btn" : "btn-primary room-join-btn";
+          btn.textContent = canWatch ? "관전" : r.status === "finished" ? "종료" : isFull ? "만원" : "입장";
+          btn.disabled = isFull && !canWatch;
+          btn.addEventListener("click", () => canWatch ? watchRoom(r) : joinOnlineRoom(r.roomId));
 
           item.append(info, btn);
           roomsListEl.appendChild(item);
@@ -1377,12 +1684,19 @@
           roomId: state.roomId,
           title: state.roomTitle,
           hostNick: state.myNick,
-          rule: state.rule,
-          status: statusStr, // 'waiting' | 'waiting_start' | 'playing'
+          hostId: state.myId,
+          turnLimit: state.turnLimit,
+          status: statusStr,
           players: playersCount,
           updatedAt: Date.now(),
         };
         client.publish(DIR_TOPIC_PREFIX + state.roomId, JSON.stringify(payload), { qos: 1, retain: true });
+        directoryStatus = statusStr;
+      }
+
+      function currentRoomStatus() {
+        if (state.gameStarted) return state.winner ? "finished" : "playing";
+        return state.connected ? "waiting_start" : "waiting";
       }
 
       function deleteRoomDirectory() {
@@ -1400,6 +1714,8 @@
         }
         waitPanel.classList.add("show");
         waitRoomName.textContent = state.roomTitle || "대국 대기실";
+        waitTimer.hidden = state.role !== "host" && !state.connected;
+        waitTimer.textContent = formatTurnLimit(state.turnLimit);
 
         if (state.role === "host") {
           waitHostName.textContent = state.myNick || "방장";
@@ -1432,7 +1748,7 @@
         const mgParams = createFlickParams();
 
         publishRoomDirectory("playing", 2);
-        publishToPeer({ type: "start_game", miniGame: chosenMiniGame, mgParams, rule: state.rule, roundId: state.roundId });
+        publishToPeer({ type: "start_game", miniGame: chosenMiniGame, mgParams, turnLimit: state.turnLimit, roundId: state.roundId });
         updateWaitPanel();
         startMiniGameRoulette(chosenMiniGame, mgParams);
       });
@@ -1875,10 +2191,19 @@
         updateUI();
         appendChat("", `🎲 선공 미니게임 결과: ${summary} → ${winnerMsg}`, "sys");
         clearTimeout(mg.autoStartTimer);
-        mg.autoStartTimer = setTimeout(() => { if (state.inMiniGame) { hideMiniGameModal(); drawBoard(); showToast(winnerMsg); } }, 2300);
+        mg.autoStartTimer = setTimeout(() => { if (state.inMiniGame) { openBoardAfterMiniGame(); showToast(winnerMsg); } }, 2300);
       }
 
-      mgStartOmokBtn.addEventListener("click", () => { hideMiniGameModal(); drawBoard(); });
+      function openBoardAfterMiniGame() {
+        if (!state.inMiniGame || !state.firstTurnDecided) return;
+        hideMiniGameModal();
+        drawBoard();
+        if (state.turnLimit && state.mode === "online" && state.role === "guest") {
+          publishToPeer({ type: "turn_ready", roundId: state.roundId });
+        } else startTurnClock();
+      }
+
+      mgStartOmokBtn.addEventListener("click", openBoardAfterMiniGame);
 
       // =========================================
       // 이모티콘 효과 & 대국 중 닉네임 수정
@@ -1930,10 +2255,12 @@
               } else {
                 const prev = state.myNick;
                 state.myNick = newNick; nickInput.value = newNick; lobbyMyNick.textContent = newNick;
-                localStorage.setItem(nicknameKey(), newNick);
+                gameStorage.setItem(nicknameKey(), newNick);
                 updateUI(); updateWaitPanel();
                 if (victoryBackdrop.classList.contains("show")) showVictoryModal();
-                if (state.role === "host") publishRoomDirectory(state.gameStarted ? "playing" : (state.connected ? "waiting_start" : "waiting"), state.connected ? 2 : 1);
+                if (state.role === "host" && (state.connected || !state.gameStarted)) {
+                  publishRoomDirectory(currentRoomStatus(), state.connected ? 2 : 1);
+                }
                 if (state.connected) {
                   publishToPeer({ type: "nick_change", nickname: newNick });
                   if (prev !== newNick) appendChat("", `내 닉네임을 '${newNick}'(으)로 변경했습니다.`, "sys");
@@ -2019,11 +2346,12 @@
 
       function getPlayerNames() {
         if (state.mode === "local") return { black: state.localBlackNick, white: state.localWhiteNick };
+        if (state.mode === "spectator") return watch.players ?? { black: "흑돌", white: "백돌" };
         const myLabel = state.myNick || "나", oppLabel = state.oppNick || "상대방";
         return state.myColor === BLACK ? { black: myLabel, white: oppLabel } : { black: oppLabel, white: myLabel };
       }
 
-      function showVictoryModal(reasonText = "") {
+      function showVictoryModal(reasonText = state.resultReason) {
         clearTimeout(victoryTimer);
         if (state.winner === 0) return;
         const names = getPlayerNames();
@@ -2031,7 +2359,6 @@
         vBlackSide.classList.toggle("winner", state.winner === BLACK);
         vWhiteSide.classList.toggle("winner", state.winner === WHITE);
         vMoves.textContent = `${state.moves.length}수`;
-        vRule.textContent = state.rule === "renju" ? "렌주룰" : "일반룰";
         vRematchBtn.disabled = state.mode === "online" && !state.connected;
 
         let isCelebration = false, isDefeat = false;
@@ -2166,6 +2493,12 @@
       }
       function hideModal() { modalRevision++; modalBackdrop.classList.remove("show"); }
 
+      forbiddenRulesBtn.addEventListener("click", () => {
+        showModal("흑돌 금수 안내", "렌주룰에서 흑돌은 삼삼(열린 3 두 개), 사사(4 두 개), 장목(6목 이상)에 제한을 받습니다. 흑돌 차례에 바둑판의 빨간 ×가 표시된 자리에는 돌을 놓을 수 없습니다.", [
+          { label: "확인", className: "btn-primary", onClick: () => forbiddenRulesBtn.focus() },
+        ]);
+      });
+
       function ensureAudio() {
         if (!soundEnabled) return null;
         if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
@@ -2211,12 +2544,6 @@
       }
 
       soundBtn.addEventListener("click", () => { soundEnabled = !soundEnabled; soundBtn.textContent = soundEnabled ? "🔊 소리" : "🔇 음소거"; if (soundEnabled) ensureAudio(); });
-      document.querySelectorAll(".rule-option").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".rule-option").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active"); state.rule = btn.dataset.rule;
-        });
-      });
 
       // 오목 & 렌주룰 엔진
       function inBounds(r, c) { return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE; }
@@ -2317,7 +2644,7 @@
       }
       function computeForbiddenMap() {
         const map = createEmptyBoolBoard();
-        if (state.rule !== "renju" || state.winner !== 0 || state.turn !== BLACK) { state.forbidden = map; return; }
+        if (state.winner !== 0 || state.turn !== BLACK) { state.forbidden = map; return; }
         for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) if (state.board[r][c] === EMPTY) map[r][c] = isForbiddenInternal(state.board, r, c, 0);
         state.forbidden = map;
       }
@@ -2396,7 +2723,7 @@
         ctx.fillStyle = "#2b1c09";
         for (const sr of STAR_LINES) for (const sc of STAR_LINES) { ctx.beginPath(); ctx.arc(pad + sc * cell, pad + sr * cell, Math.max(2.6, cell * 0.1), 0, Math.PI * 2); ctx.fill(); }
 
-        if (state.rule === "renju" && state.winner === 0 && state.turn === BLACK) {
+        if (state.winner === 0 && state.turn === BLACK) {
           const xSize = cell * 0.2; ctx.strokeStyle = "rgba(220, 38, 38, 0.75)"; ctx.lineWidth = Math.max(1.6, cell * 0.065);
           for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) if (state.forbidden[r][c]) {
             const cx = pad + c * cell, cy = pad + r * cell;
@@ -2518,25 +2845,102 @@
         } else attemptPlaceStone(pos.r, pos.c);
       });
 
+      let turnClockInterval;
+
+      function normalizeTurnLimit(value) {
+        return value === 15 || value === 20 ? value : 0;
+      }
+
+      function selectedTurnLimit() {
+        return normalizeTurnLimit(Number(document.querySelector('input[name="turn-limit"]:checked')?.value));
+      }
+
+      function formatTurnLimit(seconds) {
+        return seconds ? `한 수 ${seconds}초` : "제한 없음";
+      }
+
+      function canPlayTurn() {
+        return state.gameStarted && state.firstTurnDecided && !state.inMiniGame && state.winner === 0
+          && (state.mode === "local" || (state.mode === "online" && state.connected && client?.connected));
+      }
+
+      function renderTurnClock() {
+        const remaining = Math.max(0, Math.ceil((state.turnDeadline - performance.now()) / 1000));
+        turnClock.hidden = !state.turnDeadline;
+        const urgent = Boolean(state.turnDeadline) && remaining >= 1 && remaining <= 5;
+        turnClock.classList.toggle("urgent", urgent);
+        turnClock.classList.toggle("critical", urgent && remaining <= 2);
+        const text = state.turnDeadline ? `${remaining}초` : "";
+        if (turnClock.textContent !== text) turnClock.textContent = text;
+      }
+
+      function stopTurnClock() {
+        clearInterval(turnClockInterval);
+        state.turnDeadline = 0;
+        renderTurnClock();
+      }
+
+      function setTurnClock(milliseconds) {
+        stopTurnClock();
+        state.turnDeadline = performance.now() + milliseconds;
+        renderTurnClock();
+        turnClockInterval = setInterval(() => {
+          if (!expireTurnIfNeeded()) renderTurnClock();
+        }, 100);
+      }
+
+      function startTurnClock() {
+        if (!state.turnLimit || !canPlayTurn()) return;
+        if (state.mode === "online" && (state.role !== "host" || !state.peerReady)) return;
+        state.turnRevision++;
+        setTurnClock(state.turnLimit * 1000);
+        if (state.mode === "online") {
+          publishToPeer({ type: "turn_clock", roundId: state.roundId, revision: state.turnRevision, turn: state.turn, moveIndex: state.moves.length });
+          queueWatchSnapshot();
+        }
+      }
+
+      function expireTurnIfNeeded() {
+        if (!state.turnDeadline || performance.now() < state.turnDeadline || !canPlayTurn()
+          || (state.mode === "online" && state.role !== "host")) return false;
+        announceForfeit(state.turn, "timeout");
+        return true;
+      }
+
       function canLocalPlayerAct() {
-        if (state.winner !== 0 || state.inMiniGame) return false;
-        if (state.mode === "local") return true;
-        return state.mode === "online" && state.connected && state.gameStarted && state.firstTurnDecided && state.turn === state.myColor;
+        if (!canPlayTurn()) return false;
+        if (state.turnLimit && (!state.turnDeadline || performance.now() >= state.turnDeadline)) return false;
+        return state.mode === "local" || state.turn === state.myColor;
       }
 
       function attemptPlaceStone(r, c) {
-        if (!canLocalPlayerAct() || state.board[r][c] !== EMPTY) return;
-        if (state.rule === "renju" && state.turn === BLACK && state.forbidden[r][c]) return;
+        if (!canLocalPlayerAct() || !validTurnMove(r, c, state.turn, state.moves.length + 1)) return;
+        if (state.mode === "online" && state.role === "guest" && state.turnLimit) {
+          publishToPeer({ type: "move_request", r, c, color: state.turn, moveIndex: state.moves.length + 1,
+            roundId: state.roundId, revision: state.turnRevision });
+        } else commitTurnMove(r, c);
+      }
+
+      function validTurnMove(r, c, color, moveIndex) {
+        return Number.isInteger(r) && Number.isInteger(c) && inBounds(r, c)
+          && state.board[r][c] === EMPTY && color === state.turn
+          && moveIndex === state.moves.length + 1 && (color !== BLACK || !state.forbidden[r][c]);
+      }
+
+      function commitTurnMove(r, c) {
         const color = state.turn;
         applyMove(r, c, color);
-        if (state.mode === "online") publishToPeer({ type: "move", r, c, color, moveIndex: state.moves.length });
+        if (state.mode === "online") {
+          publishToPeer({ type: "move", r, c, color, moveIndex: state.moves.length, roundId: state.roundId, revision: state.turnRevision });
+        }
+        startTurnClock();
       }
 
       function applyMove(r, c, color, silent = false) {
         state.board[r][c] = color; state.moves.push({ r, c, color });
         state.pendingTap = null; state.hover = null;
-        if (!silent) playStoneSound();
-        const winLine = getWinningLine(state.board, r, c, color, state.rule === "free" || color === WHITE);
+        if (!silent) { stopTurnClock(); playStoneSound(); }
+        const winLine = getWinningLine(state.board, r, c, color, color === WHITE);
         if (winLine) {
           state.winner = color; state.winLine = winLine;
           if (!silent) {
@@ -2599,16 +3003,18 @@
       }
 
       function resetRound(swapColors = false) {
-        stopAnimLoop(); hideVictoryModal();
+        stopAnimLoop(); hideVictoryModal(); stopTurnClock();
         if (swapColors) state.hostColor = state.hostColor === BLACK ? WHITE : BLACK;
         if (state.mode === "online") state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
         state.board = createEmptyBoard(); state.moves = []; state.turn = BLACK; state.winner = 0; state.winLine = [];
+        state.resultReason = ""; state.turnRevision = 0;
         state.pendingTap = null; state.hover = null; state.rematchSent = false; state.rematchReceived = false;
         computeForbiddenMap(); updateUI(); drawBoard();
+        startTurnClock();
       }
 
       function updateUI() {
-        ruleBadge.textContent = state.rule === "renju" ? "렌주룰" : "일반룰";
+        const watching = state.mode === "spectator";
         moveCountEl.textContent = `${state.moves.length}수`;
         let blackName = "흑돌", whiteName = "백돌", blackTag = false, whiteTag = false;
         if (state.mode === "local") {
@@ -2620,17 +3026,22 @@
           else { blackName = oppLabel; whiteName = myLabel; whiteTag = true; }
           editBlackBtn.style.display = state.myColor === BLACK ? "inline-flex" : "none";
           editWhiteBtn.style.display = state.myColor === WHITE ? "inline-flex" : "none";
+        } else if (watching) {
+          ({ black: blackName, white: whiteName } = getPlayerNames());
+          editBlackBtn.style.display = editWhiteBtn.style.display = "none";
         }
         nameBlack.textContent = blackName;
         if (blackTag) { const tag = document.createElement("span"); tag.className = "me-tag"; tag.textContent = "나"; nameBlack.appendChild(tag); }
         nameWhite.textContent = whiteName;
         if (whiteTag) { const tag = document.createElement("span"); tag.className = "me-tag"; tag.textContent = "나"; nameWhite.appendChild(tag); }
-        const showProfile = canViewOpponentProfile();
-        profileBlackBtn.hidden = !showProfile || blackTag;
-        profileWhiteBtn.hidden = !showProfile || whiteTag;
+        profileBlackBtn.hidden = !profileUidForColor(BLACK);
+        profileWhiteBtn.hidden = !profileUidForColor(WHITE);
+        profileBlackBtn.setAttribute("aria-label", watching ? "흑돌 전적 보기" : "상대 전적 보기");
+        profileWhiteBtn.setAttribute("aria-label", watching ? "백돌 전적 보기" : "상대 전적 보기");
 
         subBlack.textContent = "선공" + (state.turn === BLACK && !state.winner && state.gameStarted ? " · 차례" : "");
         subWhite.textContent = "후공" + (state.turn === WHITE && !state.winner && state.gameStarted ? " · 차례" : "");
+        forbiddenRulesBtn.hidden = !(state.mode === "local" || (state.mode === "online" && state.myColor === BLACK));
         cardBlack.classList.toggle("active-turn", state.gameStarted && state.winner === 0 && state.turn === BLACK);
         cardWhite.classList.toggle("active-turn", state.gameStarted && state.winner === 0 && state.turn === WHITE);
 
@@ -2646,18 +3057,35 @@
           }
         } else {
           resultBanner.classList.remove("show");
-          if (state.mode === "online" && !state.gameStarted) turnHint.textContent = state.connected ? "방장이 게임 시작을 누르기를 기다리는 중..." : "상대방 입장을 기다리는 중입니다...";
+          if (watching) turnHint.textContent = watch.notice || (state.firstTurnDecided ? "실시간 관전 중" : "선공을 정하는 중입니다.");
+          else if (state.mode === "online" && !state.gameStarted) turnHint.textContent = state.connected ? "방장이 게임 시작을 누르기를 기다리는 중..." : "상대방 입장을 기다리는 중입니다...";
           else if (state.inMiniGame) turnHint.textContent = "선공 정하기 미니게임 진행 중...";
           else if (state.mode === "online" && !state.connected) turnHint.textContent = "상대방과의 연결이 끊겼습니다.";
           else if (state.mode === "online") turnHint.textContent = state.turn === state.myColor ? "당신의 차례입니다!" : "상대방이 생각 중입니다...";
           else turnHint.textContent = state.turn === BLACK ? "흑돌 차례입니다." : "백돌 차례입니다.";
+        }
+        if (watching && state.winner && (watch.notice || state.resultReason)) {
+          turnHint.textContent = watch.notice || state.resultReason;
         }
         const inOnline = state.mode === "online";
         const locked = state.inMiniGame || (inOnline && !state.gameStarted);
         undoBtn.disabled = locked || state.moves.length === 0 || state.winner !== 0 || (inOnline && !state.connected);
         resignBtn.disabled = locked || state.winner !== 0 || (inOnline && !state.connected);
         rematchBtn.disabled = locked || (inOnline && !state.connected);
-        chatCard.style.display = state.mode === "local" ? "none" : "flex";
+        gameScreen.classList.toggle("is-watching", watching);
+        undoBtn.hidden = rematchBtn.hidden = resignBtn.hidden = bannerRematchBtn.hidden = watching;
+        leaveBtn.textContent = watching ? "관전 나가기" : "🚪 방 나가기";
+        chatCard.style.display = inOnline || (watching && watch.chatEnabled) ? "flex" : "none";
+        chatTitle.textContent = watching ? "💬 관전자 채팅" : "💬 대화창";
+        if (watching) {
+          relayLabel.textContent = "관전자 전용";
+          updateChatRestriction();
+        }
+        spectatorCard.hidden = !inOnline && !watching;
+        if (inOnline && state.role === "host" && state.connected && directoryStatus !== currentRoomStatus()) {
+          publishRoomDirectory(currentRoomStatus(), 2);
+        }
+        queueWatchSnapshot();
       }
 
       function appendChat(sender, text, type = "me") {
@@ -2678,7 +3106,7 @@
         const key = `omok_chat_mute_until_${accountUser?.uid || "guest"}`;
         if (chatRate.key !== key) chatRate = { key, clicks: [], mutedUntil: 0 };
         try {
-          const stored = Number(localStorage.getItem(key));
+          const stored = Number(gameStorage.getItem(key));
           if (Number.isFinite(stored)) chatRate.mutedUntil = Math.max(chatRate.mutedUntil, stored);
         } catch (_) {}
         return chatRate;
@@ -2689,15 +3117,17 @@
         const remaining = chatRateForCurrentUser().mutedUntil - Date.now();
         const muted = remaining > 0;
         chatRestriction.hidden = !muted;
-        chatInput.disabled = chatSendBtn.disabled = muted;
-        reactionButtons.forEach((button) => { button.disabled = muted; });
+        const watching = state.mode === "spectator";
+        const chatDisabled = muted || (watching && !canSendWatchChat());
+        chatInput.disabled = chatSendBtn.disabled = chatDisabled;
+        reactionButtons.forEach((button) => { button.disabled = muted || watching; });
         if (muted) chatMuteTimer = setTimeout(updateChatRestriction, Math.min(remaining, CHAT_MUTE_DURATION));
       }
 
       function muteChat(rate, now) {
         rate.clicks = [];
         rate.mutedUntil = now + CHAT_MUTE_DURATION;
-        try { localStorage.setItem(rate.key, String(rate.mutedUntil)); } catch (_) {}
+        try { gameStorage.setItem(rate.key, String(rate.mutedUntil)); } catch (_) {}
         updateChatRestriction();
         showModal("채팅 정지", "이모티콘을 3초 안에 5번 눌러 채팅과 이모티콘 전송이 1분간 정지되었습니다.", [
           { label: "확인", className: "btn-primary" },
@@ -2705,10 +3135,17 @@
       }
 
       function submitChat() {
-        const text = chatInput.value;
-        const clean = text.trim();
-        if (!clean || state.mode !== "online" || !state.connected) return;
+        const clean = chatInput.value.trim().slice(0, 80);
+        if (!clean || !state.connected) return;
         if (chatRateForCurrentUser().mutedUntil > Date.now()) { updateChatRestriction(); return; }
+        if (canSendWatchChat()) {
+          client.publish(getPresenceTopic(), JSON.stringify({
+            type: "watch_chat_request", from: state.myId, messageId: ++watch.messageId, text: clean,
+          }), { qos: 1 });
+          chatInput.value = "";
+          return;
+        }
+        if (state.mode !== "online") return;
         appendChat(state.myNick || "나", clean, "me");
         publishToPeer({ type: "chat", text: clean });
         chatInput.value = "";
@@ -2740,41 +3177,77 @@
       });
 
       undoBtn.addEventListener("click", () => {
-        if (state.moves.length === 0 || state.winner !== 0 || state.inMiniGame) return;
-        if (state.mode === "local") { performUndo(); return; }
-        if (state.connected) { publishToPeer({ type: "undo_req" }); showToast("상대방에게 무르기를 요청했습니다."); }
+        if (state.mode === "spectator" || state.moves.length === 0 || state.winner !== 0 || state.inMiniGame) return;
+        if (state.mode === "local") { if (!expireTurnIfNeeded()) { performUndo(); startTurnClock(); } return; }
+        if (state.connected) {
+          publishToPeer({ type: "undo_req", roundId: state.roundId, moveIndex: state.moves.length, revision: state.turnRevision });
+          showToast("상대방에게 무르기를 요청했습니다.");
+        }
       });
 
       function performUndo() {
         stopAnimLoop();
         const last = state.moves.pop(); if (!last) return;
+        stopTurnClock();
         state.board[last.r][last.c] = EMPTY; state.turn = last.color; state.pendingTap = null;
         computeForbiddenMap(); updateUI(); drawBoard();
       }
 
+      function applyHostUndo(request) {
+        if (request.roundId !== state.roundId || request.moveIndex !== state.moves.length
+          || request.revision !== state.turnRevision || !state.moves.length || !canPlayTurn() || expireTurnIfNeeded()) return;
+        performUndo();
+        publishToPeer({ type: "undo_applied", roundId: state.roundId, moveIndex: request.moveIndex, revision: request.revision });
+        startTurnClock();
+        appendChat("", "무르기가 진행되었습니다.", "sys");
+      }
+
+      function respondToUndo(request, accepted) {
+        if (request.roundId !== state.roundId || !canPlayTurn()) return;
+        if (accepted && state.role === "host") applyHostUndo(request);
+        else publishToPeer({ type: "undo_res", accepted, roundId: request.roundId, moveIndex: request.moveIndex, revision: request.revision });
+      }
+
       resignBtn.addEventListener("click", () => {
-        if (state.winner !== 0 || state.inMiniGame || (state.mode === "online" && !state.gameStarted)) return;
+        if (!canPlayTurn()) return;
+        const roundId = state.roundId;
         showModal("기권 확인", "정말로 기권하시겠습니까?", [
           { label: "취소", className: "btn-secondary" },
           {
             label: "기권", className: "btn-danger",
             onClick: () => {
+              if (state.roundId !== roundId || !canPlayTurn() || expireTurnIfNeeded()) return;
               const loserColor = state.mode === "online" ? state.myColor : state.turn;
-              state.winner = loserColor === BLACK ? WHITE : BLACK;
-              if (state.mode === "online") { playDefeatSound(); publishToPeer({ type: "resign" }); }
-              else playWinSound();
-              recordRoundResult();
-              updateUI(); drawBoard();
-              appendChat("", "기권으로 대국이 종료되었습니다.", "sys");
-              showVictoryModal("기권으로 대국이 종료되었습니다.");
+              if (state.mode === "online" && state.role === "guest") publishToPeer({ type: "resign", roundId });
+              else announceForfeit(loserColor, "resign");
             },
           },
         ]);
       });
 
+      function announceForfeit(loser, reason) {
+        if (state.mode === "online") publishToPeer({ type: "forfeit", loser, reason, roundId: state.roundId });
+        finishForfeit(loser, reason);
+      }
+
+      function finishForfeit(loser, reason) {
+        stopTurnClock();
+        hideModal();
+        state.winner = loser === BLACK ? WHITE : BLACK;
+        state.resultReason = reason === "timeout"
+          ? `${loser === BLACK ? "흑돌" : "백돌"}의 착수 시간이 초과되었습니다.`
+          : "기권으로 대국이 종료되었습니다.";
+        if (state.mode === "online" && state.winner !== state.myColor) playDefeatSound();
+        else playWinSound();
+        recordRoundResult();
+        updateUI(); drawBoard();
+        appendChat("", state.resultReason, "sys");
+        showVictoryModal();
+      }
+
       function triggerRematch() {
         if (state.mode === "local") { resetRound(true); showToast("흑백을 교대해 새 판을 시작합니다!"); return; }
-        if (!state.connected) return;
+        if (state.mode !== "online" || !state.connected) return;
         if (state.rematchReceived) {
           acceptOnlineRematch();
         } else if (!state.rematchSent) {
@@ -2785,7 +3258,13 @@
 
       function acceptOnlineRematch() {
         if (!state.connected || !state.rematchReceived) return;
-        publishToPeer({ type: "rematch_accept", roundId: state.roundId });
+        if (state.role === "host") applyHostRematch();
+        else publishToPeer({ type: "rematch_accept", roundId: state.roundId });
+      }
+
+      function applyHostRematch() {
+        expireTurnIfNeeded();
+        publishToPeer({ type: "rematch_apply", roundId: state.roundId });
         advanceOnlineRound();
         appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
       }
@@ -2809,23 +3288,267 @@
       // =========================================
       function getSubTopic() { return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-host" : "to-guest"}`; }
       function getPubTopic() { return `${TOPIC_PREFIX}${state.roomId}/${state.role === "host" ? "to-guest" : "to-host"}`; }
+      function getWatchTopic() { return `${TOPIC_PREFIX}${state.roomId}/watch`; }
+      function getPresenceTopic() { return `${TOPIC_PREFIX}${state.roomId}/spectators`; }
+      function getWatchChatTopic() { return `${getWatchTopic()}/chat`; }
+
+      function canSendWatchChat() {
+        return state.mode === "spectator" && watch.chatEnabled && state.connected && client?.connected;
+      }
+
+      function readMessage(payload) {
+        try { return JSON.parse(typeof payload === "string" ? payload : new TextDecoder().decode(payload)); }
+        catch (_) { return null; }
+      }
+
       function publishToPeer(payloadObj) {
-        if (!client || !client.connected) return;
+        if (state.mode !== "online" || !client?.connected) return;
         const data = { ...payloadObj, from: state.myId };
         if (state.oppId && !data.target) data.target = state.oppId;
         client.publish(getPubTopic(), JSON.stringify(data), { qos: 1 });
       }
+
+      function showSpectatorNames(value) {
+        const names = Array.isArray(value) ? value.filter((name) => typeof name === "string" && name.trim()).map((name) => name.slice(0, 14)) : [];
+        if (names.length === watch.names.length && names.every((name, index) => name === watch.names[index])) return;
+        watch.names = names;
+        spectatorCount.textContent = `${names.length}명`;
+        const rows = (names.length ? names : ["관전자 없음"]).map((name) => {
+          const row = document.createElement("li");
+          row.textContent = name;
+          if (!names.length) row.className = "spectator-empty";
+          return row;
+        });
+        spectatorList.replaceChildren(...rows);
+      }
+
+      function publishSpectatorNames() {
+        showSpectatorNames([...spectators.values()].map((entry) => entry.name));
+        publishToPeer({ type: "spectators", names: watch.names });
+        queueWatchSnapshot();
+      }
+
+      function handleWatchPresence(msg) {
+        if (state.role !== "host" || !state.connected || !state.gameStarted
+          || typeof msg.from !== "string" || !/^s_[a-z0-9]{8}$/i.test(msg.from)) return;
+        if (msg.type === "watch_chat_request") {
+          relayWatchChat(msg);
+          return;
+        }
+        if (msg.type !== "watch_presence") return;
+        if (!msg.present) {
+          if (spectators.delete(msg.from)) publishSpectatorNames();
+          return;
+        }
+        const name = typeof msg.name === "string" ? msg.name.trim().slice(0, 14) || "관전자" : "관전자";
+        const previous = spectators.get(msg.from);
+        spectators.set(msg.from, { name, seenAt: Date.now(), lastMessageId: previous?.lastMessageId || 0 });
+        if (previous?.name !== name) publishSpectatorNames();
+        else if (msg.requestSnapshot) queueWatchSnapshot();
+      }
+
+      function relayWatchChat(msg) {
+        const spectator = spectators.get(msg.from);
+        const text = typeof msg.text === "string" ? msg.text.trim().slice(0, 80) : "";
+        if (!spectator || !text || !Number.isSafeInteger(msg.messageId) || msg.messageId <= spectator.lastMessageId) return;
+        spectator.lastMessageId = msg.messageId;
+        client.publish(getWatchChatTopic(), JSON.stringify({
+          type: "watch_chat", from: state.myId, sender: msg.from, name: spectator.name, text, revision: ++watch.chatRevision,
+        }), { qos: 1 });
+      }
+
+      function receiveWatchChat(msg) {
+        if (!canSendWatchChat() || msg?.type !== "watch_chat" || msg.from !== watch.hostId
+          || !Number.isSafeInteger(msg.revision) || msg.revision <= watch.chatRevision
+          || typeof msg.name !== "string" || typeof msg.text !== "string" || !msg.text.trim()) return;
+        watch.chatRevision = msg.revision;
+        appendChat(msg.name.slice(0, 14), msg.text.slice(0, 80), msg.sender === state.myId ? "me" : "opp");
+      }
+
+      function refreshWatchers() {
+        let changed = false;
+        for (const [id, entry] of spectators) {
+          if (Date.now() - entry.seenAt > 65000) {
+            spectators.delete(id);
+            changed = true;
+          }
+        }
+        if (changed) publishSpectatorNames();
+        else queueWatchSnapshot();
+      }
+
+      function queueWatchSnapshot() {
+        if (state.mode !== "online" || state.role !== "host" || !client?.connected
+          || !state.connected || !state.gameStarted || !spectators.size || watch.queued) return;
+        watch.queued = true;
+        const roomId = state.roomId;
+        queueMicrotask(() => {
+          watch.queued = false;
+          if (!client?.connected || state.mode !== "online" || state.role !== "host"
+            || state.roomId !== roomId || !state.connected || !spectators.size) return;
+          client.publish(getWatchTopic(), JSON.stringify({
+            type: "watch_snapshot", from: state.myId, revision: ++watch.revision, roundId: state.roundId,
+            players: getPlayerNames(), spectators: watch.names, moves: state.moves,
+            playerUids: { [state.myColor]: accountUser?.uid, [state.myColor === BLACK ? WHITE : BLACK]: state.opponentUid },
+            spectatorChat: true,
+            winner: state.winner, winLine: state.winLine, resultReason: state.resultReason,
+            firstTurnDecided: state.firstTurnDecided && !state.inMiniGame, turn: state.turn,
+            turnLimit: state.turnLimit, remaining: Math.max(0, state.turnDeadline - performance.now()),
+          }), { qos: 1 });
+        });
+      }
+
+      function renderWatchSnapshot(msg) {
+        if (msg?.type !== "watch_snapshot" || msg.from !== watch.hostId
+          || !Number.isInteger(msg.revision) || msg.revision <= watch.revision
+          || !Array.isArray(msg.moves) || msg.moves.length > BOARD_SIZE * BOARD_SIZE) return;
+        const board = createEmptyBoard();
+        for (const move of msg.moves) {
+          if (!move || !Number.isInteger(move.r) || !Number.isInteger(move.c) || !inBounds(move.r, move.c)
+            || (move.color !== BLACK && move.color !== WHITE) || board[move.r][move.c] !== EMPTY) return;
+          board[move.r][move.c] = move.color;
+        }
+
+        const extendsPrevious = state.connected && msg.roundId === state.roundId && state.moves.every((move, index) => {
+          const next = msg.moves[index];
+          return next?.r === move.r && next.c === move.c && next.color === move.color;
+        });
+        if (!extendsPrevious || msg.moves.length !== state.moves.length) {
+          stopAnimLoop();
+          if (extendsPrevious && msg.moves.length === state.moves.length + 1) {
+            state.anim = { ...msg.moves.at(-1), start: performance.now(), duration: 220 };
+          }
+        }
+        clearTimeout(connectTimeout);
+        watch.revision = msg.revision;
+        watch.notice = "";
+        watch.players = {
+          black: typeof msg.players?.black === "string" ? msg.players.black.slice(0, 14) : "흑돌",
+          white: typeof msg.players?.white === "string" ? msg.players.white.slice(0, 14) : "백돌",
+        };
+        watch.playerUids = {
+          [BLACK]: readOpponentUid(msg.playerUids?.[BLACK]),
+          [WHITE]: readOpponentUid(msg.playerUids?.[WHITE]),
+        };
+        watch.chatEnabled = msg.spectatorChat === true;
+        state.connected = state.gameStarted = true;
+        state.firstTurnDecided = Boolean(msg.firstTurnDecided);
+        state.roundId = msg.roundId;
+        state.moves = msg.moves;
+        state.board = board;
+        state.turn = msg.turn === WHITE ? WHITE : BLACK;
+        state.winner = msg.winner === BLACK || msg.winner === WHITE || msg.winner === "draw" ? msg.winner : 0;
+        state.resultReason = typeof msg.resultReason === "string" ? msg.resultReason : "";
+        state.winLine = Array.isArray(msg.winLine) ? msg.winLine.filter((point) =>
+          Array.isArray(point) && Number.isInteger(point[0]) && Number.isInteger(point[1]) && inBounds(point[0], point[1])) : [];
+        state.turnLimit = normalizeTurnLimit(msg.turnLimit);
+        if (!state.winner && Number.isFinite(msg.remaining) && msg.remaining > 0 && state.turnLimit) {
+          setTurnClock(Math.min(msg.remaining, state.turnLimit * 1000));
+        } else stopTurnClock();
+        showSpectatorNames(msg.spectators);
+        setConnStatus("connected", "관전 중");
+        updateUI();
+        if (state.anim) startAnimLoop();
+        else drawBoard();
+      }
+
+      function sendWatchPresence(present, requestSnapshot = false) {
+        if (state.mode !== "spectator" || !client?.connected) return;
+        client.publish(getPresenceTopic(), JSON.stringify({
+          type: "watch_presence", from: state.myId, name: state.myNick, present, requestSnapshot,
+        }), { qos: 1 });
+      }
+
+      function closeWatchFeed(message) {
+        watch.notice = message;
+        state.connected = false;
+        clearTimeout(connectTimeout);
+        clearInterval(watch.heartbeat);
+        stopTurnClock();
+        showSpectatorNames([]);
+        const socket = client;
+        client = null;
+        socket?.end(true);
+        setConnStatus("", "관전 종료");
+        updateUI();
+      }
+
+      function watchRoom(room) {
+        const match = /^b(\d+)-[a-z0-9]+$/i.exec(room.roomId);
+        const broker = match && BROKERS[Number(match[1])];
+        if (!broker || typeof room.hostId !== "string") { showToast("이 방을 관전할 수 없습니다."); return; }
+        cleanupRoomNetwork();
+        state.roomId = room.roomId;
+        state.role = null;
+        state.myId = "s_" + randomCode(8);
+        watch.hostId = room.hostId;
+        watch.notice = "관전 화면에 연결하는 중입니다...";
+        enterGameScreen("spectator");
+        inviteBox.style.display = "none";
+        setConnStatus("waiting", "관전 연결 중");
+
+        const feedTopic = getWatchTopic(), chatTopic = getWatchChatTopic(), directoryTopic = DIR_TOPIC_PREFIX + state.roomId;
+        const socket = relay.connect(broker.url, {
+          clientId: "omok_" + state.myId, clean: true, keepalive: 20, connectTimeout: 6000, reconnectPeriod: 2000,
+          will: { topic: getPresenceTopic(), payload: JSON.stringify({ type: "watch_presence", from: state.myId, present: false }), qos: 1, retain: false },
+        });
+        client = socket;
+        socket.on("connect", () => {
+          socket.subscribe([feedTopic, chatTopic, directoryTopic], { qos: 1 }, (error) => {
+            if (client !== socket) return;
+            if (error) { closeWatchFeed("관전에 연결하지 못했습니다."); return; }
+            sendWatchPresence(true, true);
+            clearInterval(watch.heartbeat);
+            watch.heartbeat = setInterval(() => sendWatchPresence(true, !state.connected), 20000);
+          });
+        });
+        socket.on("message", (topic, payload) => {
+          if (client !== socket) return;
+          if (topic === feedTopic) renderWatchSnapshot(readMessage(payload));
+          if (topic === chatTopic) receiveWatchChat(readMessage(payload));
+          if (topic === directoryTopic && !payload.length) closeWatchFeed("대국 방이 닫혔습니다.");
+        });
+        socket.on("offline", () => {
+          if (client !== socket) return;
+          state.connected = false;
+          watch.notice = "관전 연결을 다시 시도하는 중입니다...";
+          stopTurnClock();
+          setConnStatus("waiting", "재연결 중");
+          updateUI();
+        });
+        connectTimeout = setTimeout(() => {
+          if (client === socket && !state.connected) closeWatchFeed("관전 화면을 불러오지 못했습니다.");
+        }, 10000);
+      }
+
       function cleanupRoomNetwork() {
         clearTimeout(connectTimeout); clearInterval(helloInterval); clearInterval(roomHeartbeatInterval);
+        stopTurnClock();
+        state.peerReady = false;
         state.connected = false; state.oppId = ""; state.opponentUid = "";
         startRecordableRound("");
-        if (client) { try { client.end(true); } catch (_) {} client = null; }
+        clearInterval(watch.heartbeat);
+        if (client) {
+          const watching = state.mode === "spectator";
+          if (watching) sendWatchPresence(false);
+          try { client.end(!watching); } catch (_) {}
+          client = null;
+        }
+        spectators.clear();
+        showSpectatorNames([]);
+        watch.hostId = ""; watch.players = null; watch.notice = ""; watch.revision = 0; watch.queued = false;
+        watch.playerUids = {}; watch.chatEnabled = false; watch.chatRevision = 0; watch.messageId = 0;
+        directoryStatus = "";
+      }
+
+      function isRoundPeer(msg) {
+        return state.mode === "online" && state.connected && msg.from === state.oppId && msg.roundId === state.roundId;
       }
       function enterGameScreen(mode) {
         state.mode = mode; state.firstTurnDecided = false;
         state.gameStarted = mode === "local";
         showScreen("game");
-        chatMessages.innerHTML = ""; reactionLayer.innerHTML = "";
+        chatMessages.innerHTML = ""; chatInput.value = ""; reactionLayer.innerHTML = "";
         resetRound(false);
         updateChatRestriction();
         updateWaitPanel();
@@ -2834,6 +3557,7 @@
 
       function createOnlineRoom() {
         cleanupRoomNetwork();
+        state.turnLimit = selectedTurnLimit();
         state.role = "host";
         state.roomTitle = roomTitleInput.value.trim() || `${state.myNick}님의 오목방`;
         state.hostColor = BLACK; state.myColor = BLACK;
@@ -2841,7 +3565,7 @@
         const codePart = randomCode(7);
 
         enterGameScreen("online");
-        inviteBox.style.display = "flex";
+        inviteBox.style.display = testSeat ? "none" : "flex";
         connectHostToBroker(0, codePart);
       }
 
@@ -2858,12 +3582,12 @@
         const broker = BROKERS[brokerIdx];
         setConnStatus("waiting", "방 생성 중..."); relayLabel.textContent = broker.name;
 
-        const baseUrl = isLocalOrigin && hasCustomGithubUrl ? cleanGithubUrl : `${location.origin}${location.pathname}`;
+        const baseUrl = !testSeat && isLocalOrigin && hasCustomGithubUrl ? cleanGithubUrl : `${location.origin}${location.pathname}`;
         inviteUrlInput.value = `${baseUrl}?room=${encodeURIComponent(state.roomId)}`;
         roomCodeLabel.textContent = `방 코드: ${state.roomId}`;
 
         let settled = false;
-        client = mqtt.connect(broker.url, {
+        client = relay.connect(broker.url, {
           clientId: "omok_" + state.myId + "_" + randomCode(4), clean: true, keepalive: 25,
           connectTimeout: 4000, reconnectPeriod: 2000,
           // 방장 연결 끊김 시 로비 방 목록에서 자동 삭제(empty retained message)
@@ -2873,13 +3597,16 @@
 
         client.on("connect", () => {
           if (settled) return; settled = true; clearTimeout(connectTimeout);
-          client.subscribe(getSubTopic(), { qos: 1 }, (err) => {
+          client.subscribe([getSubTopic(), getPresenceTopic()], { qos: 1 }, (err) => {
             if (err) { try { client.end(true); } catch (_) {} connectHostToBroker(brokerIdx + 1, codePart); return; }
             setConnStatus("waiting", "상대방 대기 중");
             publishRoomDirectory("waiting", 1);
             clearInterval(roomHeartbeatInterval);
             roomHeartbeatInterval = setInterval(() => {
-              publishRoomDirectory(state.gameStarted ? "playing" : (state.connected ? "waiting_start" : "waiting"), state.connected ? 2 : 1);
+              if (state.connected || !state.gameStarted) {
+                publishRoomDirectory(currentRoomStatus(), state.connected ? 2 : 1);
+                refreshWatchers();
+              }
             }, 25000);
             appendChat("", "방이 열렸습니다. 로비 목록이나 초대 링크로 상대방이 들어올 수 있습니다.", "sys");
           });
@@ -2905,6 +3632,7 @@
         else if (!targetId.includes("-")) targetId = `b0-${targetId}`;
 
         cleanupRoomNetwork();
+        state.turnLimit = 0;
         state.role = "guest"; state.roomId = targetId; state.brokerIdx = brokerIdx;
         state.myId = "g_" + randomCode(8); state.oppNick = "방장"; state.roomTitle = "대국 대기실";
 
@@ -2913,7 +3641,7 @@
         enterGameScreen("online"); inviteBox.style.display = "none";
         appendChat("", "방에 연결하는 중입니다...", "sys");
 
-        client = mqtt.connect(broker.url, {
+        client = relay.connect(broker.url, {
           clientId: "omok_" + state.myId + "_" + randomCode(4), clean: true, keepalive: 25,
           connectTimeout: 6000, reconnectPeriod: 2000,
           will: { topic: getPubTopic(), payload: JSON.stringify({ type: "peer_left", from: state.myId }), qos: 1, retain: false },
@@ -2944,9 +3672,9 @@
       }
 
       function handleMqttMessage(_topic, payload) {
-        let msg;
-        try { msg = JSON.parse(typeof payload === "string" ? payload : new TextDecoder().decode(payload)); } catch (_) { return; }
+        const msg = readMessage(payload);
         if (!msg || !msg.type || msg.from === state.myId) return;
+        if (_topic === getPresenceTopic()) { handleWatchPresence(msg); return; }
         if (msg.target && msg.target !== state.myId) return;
 
         switch (msg.type) {
@@ -2960,12 +3688,12 @@
             state.opponentUid = readOpponentUid(msg.accountUid);
             setConnStatus("connected", "연결됨"); inviteBox.style.display = "none";
 
-            publishRoomDirectory(state.gameStarted ? "playing" : "waiting_start", 2);
+            publishRoomDirectory(currentRoomStatus(), 2);
             publishToPeer({
               type: "welcome", target: msg.from, nickname: state.myNick, roomTitle: state.roomTitle,
               accountUid: accountUser?.uid, roundId: state.roundId,
-              rule: state.rule, hostColor: state.hostColor, moves: state.moves, winner: state.winner,
-              gameStarted: state.gameStarted, firstTurnDecided: state.firstTurnDecided,
+              turnLimit: state.turnLimit, hostColor: state.hostColor, moves: state.moves, winner: state.winner, resultReason: state.resultReason,
+              gameStarted: state.gameStarted, firstTurnDecided: state.firstTurnDecided, spectators: watch.names,
             });
             appendChat("", `${state.oppNick}님이 입장했습니다! '게임 시작' 버튼을 눌러주세요.`, "sys");
             showToast(`${state.oppNick}님이 입장했습니다!`);
@@ -2986,13 +3714,17 @@
             state.oppId = msg.from; state.oppNick = msg.nickname || "방장"; state.roomTitle = msg.roomTitle || "대국 대기실";
             state.opponentUid = readOpponentUid(msg.accountUid);
             startRecordableRound(msg.roundId);
-            state.connected = true; state.rule = msg.rule; state.hostColor = msg.hostColor;
+            state.connected = true; state.turnLimit = normalizeTurnLimit(msg.turnLimit); state.hostColor = msg.hostColor;
             state.myColor = state.hostColor === BLACK ? WHITE : BLACK;
             state.gameStarted = !!msg.gameStarted; state.firstTurnDecided = !!msg.firstTurnDecided;
             state.board = createEmptyBoard(); state.moves = []; state.turn = BLACK; state.winner = 0; state.winLine = [];
             for (const m of msg.moves || []) applyMove(m.r, m.c, m.color, true);
+            if (msg.winner === BLACK || msg.winner === WHITE || msg.winner === "draw") state.winner = msg.winner;
+            state.resultReason = typeof msg.resultReason === "string" ? msg.resultReason : "";
+            showSpectatorNames(msg.spectators);
             setConnStatus("connected", "연결됨"); computeForbiddenMap(); updateWaitPanel(); updateUI(); drawBoard();
             if (state.winner !== 0) { startAnimLoop(); showVictoryModal(); }
+            else if (state.turnLimit && state.gameStarted && state.firstTurnDecided) publishToPeer({ type: "turn_ready", roundId: state.roundId });
             appendChat("", `${state.oppNick}님의 방에 입장했습니다!`, "sys");
             showToast("방에 입장했습니다!");
             break;
@@ -3001,7 +3733,7 @@
             if (state.role !== "guest" || !state.connected || state.gameStarted || msg.from !== state.oppId) return;
             state.gameStarted = true;
             startRecordableRound(msg.roundId);
-            if (msg.rule) state.rule = msg.rule;
+            state.turnLimit = normalizeTurnLimit(msg.turnLimit);
             updateWaitPanel();
             startMiniGameRoulette(msg.miniGame, msg.mgParams || null);
             break;
@@ -3022,18 +3754,45 @@
             if (state.inMiniGame && msg.game === mg.game) applyOnlineMiniGameResult(msg);
             break;
 
+          case "turn_ready":
+            if (!isRoundPeer(msg) || state.role !== "host" || !state.turnLimit || state.peerReady) return;
+            state.peerReady = true;
+            startTurnClock();
+            break;
+
+          case "turn_clock":
+            if (!isRoundPeer(msg) || state.role !== "guest" || !state.turnLimit || !canPlayTurn()
+              || !Number.isInteger(msg.revision) || msg.revision <= state.turnRevision
+              || msg.turn !== state.turn || msg.moveIndex !== state.moves.length) return;
+            state.turnRevision = msg.revision;
+            setTurnClock(state.turnLimit * 1000);
+            break;
+
+          case "move_request":
+            if (!isRoundPeer(msg) || state.role !== "host" || !state.turnLimit || !canPlayTurn()
+              || !state.turnDeadline || expireTurnIfNeeded() || msg.revision !== state.turnRevision
+              || msg.color === state.myColor || !validTurnMove(msg.r, msg.c, msg.color, msg.moveIndex)) return;
+            commitTurnMove(msg.r, msg.c);
+            break;
+
           case "move":
-            if (state.winner === 0 && !state.inMiniGame && state.gameStarted && Number.isInteger(msg.r) && Number.isInteger(msg.c)
-              && inBounds(msg.r, msg.c) && state.board[msg.r][msg.c] === EMPTY && msg.color === state.turn && msg.moveIndex === state.moves.length + 1) {
-              applyMove(msg.r, msg.c, msg.color);
-            }
+            if (!isRoundPeer(msg) || !canPlayTurn() || !validTurnMove(msg.r, msg.c, msg.color, msg.moveIndex)) return;
+            if (state.turnLimit && (state.role !== "guest" || msg.revision !== state.turnRevision)) return;
+            if (!state.turnLimit && msg.color === state.myColor) return;
+            applyMove(msg.r, msg.c, msg.color);
+            break;
+
+          case "spectators":
+            if (state.role === "guest" && state.connected && msg.from === state.oppId) showSpectatorNames(msg.names);
             break;
 
           case "chat":
+            if (!state.connected || msg.from !== state.oppId) return;
             appendChat(state.oppNick || "상대방", msg.text, "opp");
             break;
 
           case "reaction": {
+            if (!state.connected || msg.from !== state.oppId) return;
             const oppName = state.oppNick || "상대방";
             const oppColor = msg.senderColor || (state.myColor === BLACK ? WHITE : BLACK);
             appendChat(oppName, msg.emoji, "opp");
@@ -3052,23 +3811,35 @@
           }
 
           case "undo_req":
+            if (!isRoundPeer(msg) || !canPlayTurn() || msg.moveIndex !== state.moves.length || msg.revision !== state.turnRevision) return;
             showModal("무르기 요청", `${state.oppNick}님이 한 수 무르기를 요청했습니다. 수락할까요?`, [
-              { label: "거절", className: "btn-secondary", onClick: () => publishToPeer({ type: "undo_res", accepted: false }) },
-              { label: "수락", className: "btn-primary", onClick: () => { performUndo(); publishToPeer({ type: "undo_res", accepted: true }); appendChat("", "무르기를 수락했습니다.", "sys"); } },
+              { label: "거절", className: "btn-secondary", onClick: () => respondToUndo(msg, false) },
+              { label: "수락", className: "btn-primary", onClick: () => respondToUndo(msg, true) },
             ]);
             break;
 
           case "undo_res":
-            if (msg.accepted) { performUndo(); showToast("무르기가 수락되었습니다."); appendChat("", "무르기가 진행되었습니다.", "sys"); }
-            else showToast("상대방이 무르기를 거절했습니다.");
+            if (!isRoundPeer(msg)) return;
+            if (msg.accepted && state.role === "host") applyHostUndo(msg);
+            else if (!msg.accepted) showToast("상대방이 무르기를 거절했습니다.");
+            break;
+
+          case "undo_applied":
+            if (!isRoundPeer(msg) || state.role !== "guest" || !canPlayTurn()
+              || msg.moveIndex !== state.moves.length || msg.revision !== state.turnRevision) return;
+            performUndo();
+            appendChat("", "무르기가 진행되었습니다.", "sys");
             break;
 
           case "resign":
-            if (!state.connected || state.winner !== 0 || msg.from !== state.oppId) return;
-            state.winner = state.myColor; playWinSound(); updateUI(); drawBoard();
-            recordRoundResult();
-            appendChat("", `${state.oppNick}님이 기권했습니다.`, "sys");
-            showVictoryModal(`${state.oppNick}님이 기권하여 승리했습니다!`);
+            if (!isRoundPeer(msg) || state.role !== "host" || !canPlayTurn() || expireTurnIfNeeded()) return;
+            announceForfeit(state.myColor === BLACK ? WHITE : BLACK, "resign");
+            break;
+
+          case "forfeit":
+            if (!isRoundPeer(msg) || state.role !== "guest" || state.winner !== 0
+              || (msg.loser !== BLACK && msg.loser !== WHITE) || (msg.reason !== "timeout" && msg.reason !== "resign")) return;
+            finishForfeit(msg.loser, msg.reason);
             break;
 
           case "rematch_req":
@@ -3082,8 +3853,12 @@
             break;
 
           case "rematch_accept":
-            if (!state.connected || !state.rematchSent || msg.from !== state.oppId) return;
-            if (msg.roundId && msg.roundId !== state.roundId) return;
+            if (!isRoundPeer(msg) || state.role !== "host" || !state.rematchSent) return;
+            applyHostRematch();
+            break;
+
+          case "rematch_apply":
+            if (!isRoundPeer(msg) || state.role !== "guest") return;
             advanceOnlineRound(); showToast("상대방이 수락해 새 판을 시작합니다!"); appendChat("", "새 대국이 시작되었습니다! (흑백 교대)", "sys");
             break;
 
@@ -3095,11 +3870,15 @@
           case "peer_left":
             if (state.connected && msg.from === state.oppId) {
               hideMiniGameModal();
+              stopTurnClock();
+              state.peerReady = false;
               state.connected = false; state.oppId = ""; vRematchBtn.disabled = true;
+              spectators.clear();
+              showSpectatorNames([]);
               if (state.role === "host" && !state.gameStarted) {
                 state.oppNick = "대기 중...";
                 publishRoomDirectory("waiting", 1);
-                inviteBox.style.display = "flex";
+                inviteBox.style.display = testSeat ? "none" : "flex";
                 setConnStatus("waiting", "상대방 대기 중");
                 updateWaitPanel(); updateUI();
                 appendChat("", "게스트가 나갔습니다. 새 상대방을 기다립니다.", "sys");
@@ -3117,6 +3896,7 @@
       }
 
       window.addEventListener("beforeunload", () => {
+        if (state.mode === "spectator") sendWatchPresence(false);
         if (state.mode === "online" && client && client.connected) {
           if (state.role === "host") deleteRoomDirectory();
           publishToPeer({ type: "peer_left" });
@@ -3127,6 +3907,7 @@
       $("join-room-btn").addEventListener("click", () => joinOnlineRoom(joinCodeInput.value));
       $("local-mode-btn").addEventListener("click", () => {
         cleanupRoomNetwork(); inviteBox.style.display = "none"; setConnStatus("", "오프라인 2인");
+        state.turnLimit = selectedTurnLimit();
         enterGameScreen("local");
         startMiniGameRoulette(pickRandomMiniGame(), createFlickParams());
       });
@@ -3136,8 +3917,15 @@
         catch (_) { inviteUrlInput.select(); document.execCommand("copy"); showToast("초대 링크가 복사되었습니다!"); }
       });
 
-      showScreen("nick");
-      if (firebaseConfig) initializeAccounts();
+      if (testSeat) {
+        accounts = testSeat.accounts;
+        accountUser = { uid: testSeat.uid };
+        state.myNick = testSeat.storage.getItem(nicknameKey()) || testSeat.nick;
+        showScreen("lobby");
+      } else {
+        showScreen("nick");
+        if (firebaseConfig) initializeAccounts();
+      }
     })();
   </script>
 </body>
