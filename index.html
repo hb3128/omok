@@ -36,6 +36,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
     body:has(main.home-layout) > header { max-width: 1152px; }
+    body:has(main.lobby-layout) > header { max-width: 1280px; }
     body.local-test-open > header .header-right,
     body.local-test-open > main { display: none; }
     .local-test-panel { width: min(1220px, 100%); padding: 0 12px 12px; }
@@ -103,6 +104,7 @@
 
     main { width: 100%; max-width: 1040px; padding: 0 16px 32px; flex: 1; display: flex; flex-direction: column; align-items: center; }
     main.home-layout { max-width: 1152px; }
+    main.lobby-layout { max-width: 1280px; }
     main.game-layout { max-width: 1280px; }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
@@ -155,7 +157,7 @@
 
     /* 2단계: 멀티 방 로비 화면 */
     #lobby-screen {
-      width: 100%; max-width: 940px; display: none; flex-direction: column; gap: 16px; margin-top: 6px;
+      width: 100%; display: none; flex-direction: column; gap: 16px; margin-top: 6px;
     }
     .lobby-topbar {
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
@@ -165,9 +167,32 @@
       display: inline-flex; align-items: center; gap: 8px; font-size: 0.92rem; color: var(--text);
     }
     .lobby-grid {
-      display: grid; grid-template-columns: 350px 1fr; gap: 18px; align-items: start;
+      display: grid; grid-template: "ranking rooms presence" / 240px minmax(0, 1fr) 205px;
+      align-items: start; gap: 14px;
     }
-    @media (max-width: 820px) { .lobby-grid { grid-template-columns: 1fr; } }
+    .lobby-rooms { grid-area: rooms; min-width: 0; display: grid; gap: 14px; }
+    .lobby-ranking { grid-area: ranking; }
+    .lobby-ranking .section-title { justify-content: flex-start; gap: 6px; }
+    .lobby-presence { grid-area: presence; }
+    .lobby-panel-status { margin: 10px 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+    .lobby-player-list { list-style: none; padding: 0; margin: 8px 0 0; }
+    .lobby-player-list:empty { margin: 0; }
+    .lobby-player-list li { padding: 8px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; font-size: 0.86rem; }
+    .lobby-player-list li:last-child { border-bottom: 0; }
+    .lobby-player-list .my-rank { color: #fcd34d; }
+    .rank-entry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 7px; }
+    .rank-entry small { grid-column: 2 / -1; color: var(--muted); }
+    @media (min-width: 1180px) { .lobby-rooms { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start; } }
+    @media (max-width: 880px) {
+      .lobby-grid { grid-template: "rooms rooms" "ranking presence" / minmax(0, 1fr) minmax(0, 1fr); }
+      .lobby-rooms { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    }
+    @media (max-width: 560px) {
+      .lobby-grid { grid-template: "rooms" "ranking" "presence" / minmax(0, 1fr); }
+      .lobby-rooms { grid-template-columns: minmax(0, 1fr); }
+    }
+    .lobby-grid .join-row input { min-width: 0; }
+    .lobby-grid .join-row button { flex-shrink: 0; }
 
     .create-card { display: flex; flex-direction: column; gap: 14px; }
     .section-title { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -235,7 +260,7 @@
     .me-tag { font-size: 0.66rem; background: rgba(245, 158, 11, 0.2); color: #fcd34d; padding: 1px 6px; border-radius: 6px; font-weight: 700; flex-shrink: 0; }
     .player-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
     .forbidden-rules-btn {
-      position: relative; z-index: 1; margin-top: 3px; padding: 3px 5px;
+      min-height: 28px; padding: 3px 7px;
       border: 1px solid rgba(248, 113, 113, 0.35); border-radius: 6px;
       background: rgba(248, 113, 113, 0.1); color: #fecaca; font-size: 0.7rem; white-space: nowrap;
     }
@@ -256,6 +281,15 @@
     .center-meta { text-align: center; font-size: 0.78rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; align-items: center; }
     .rule-pill { padding: 3px 9px; border-radius: 999px; background: var(--panel-light); border: 1px solid var(--border); font-weight: 600; color: var(--text); font-size: 0.74rem; }
     .turn-clock { min-width: 3.5em; padding: 4px 8px; border-radius: 8px; color: var(--text); background: var(--panel-light); font-size: 1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .turn-gauge {
+      --gauge-fill: #fbbf24;
+      appearance: none; width: clamp(44px, 12vw, 68px); height: 6px;
+      overflow: hidden; border: 0; border-radius: 999px; background: var(--panel-light);
+    }
+    .turn-gauge::-webkit-progress-bar { background: transparent; }
+    .turn-gauge::-webkit-progress-value { background: var(--gauge-fill); border-radius: 999px; }
+    .turn-gauge::-moz-progress-bar { background: var(--gauge-fill); border-radius: 999px; }
+    .turn-clock.urgent + .turn-gauge { --gauge-fill: #fb7185; }
     .turn-clock.urgent {
       position: relative; color: #fff1f2; background: #991b1b; outline: 1px solid #fca5a5;
       box-shadow: 0 0 15px rgba(239, 68, 68, 0.75); animation: clock-pulse 0.78s ease-out infinite;
@@ -290,6 +324,15 @@
       box-shadow: 0 22px 48px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #8c6223; background: #d8ac57; user-select: none; touch-action: manipulation;
     }
     canvas#omok-board { width: 100%; height: 100%; display: block; cursor: pointer; }
+    .opening-countdown:not([hidden]) {
+      position: absolute; inset: 0; z-index: 21; display: grid; place-content: center; gap: 4px;
+      text-align: center; background: rgba(20, 12, 6, 0.79); color: #fff6df;
+    }
+    .opening-countdown-label { font-size: clamp(1rem, 3vw, 1.35rem); font-weight: 800; }
+    .opening-countdown-number {
+      color: #fcd34d; font-size: clamp(3rem, 12vw, 5.5rem); font-weight: 900; line-height: 1.08;
+      font-variant-numeric: tabular-nums;
+    }
 
     /* 대기실 오버레이 (보드 위, 채팅/플레이어 카드와 함께 동작) */
     .wait-panel {
@@ -568,6 +611,7 @@
     .modal { width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 22px; text-align: center; box-shadow: 0 24px 55px rgba(0,0,0,0.65); }
     .modal h3 { margin: 0 0 8px; font-size: 1.12rem; color: var(--text); }
     .modal p { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+    .modal .profile-ranking { color: #fde68a; font-weight: 700; }
     .modal-btns { display: flex; gap: 10px; justify-content: center; }
     .modal-btns button { flex: 1; }
     .patch-notes-dialog {
@@ -653,40 +697,54 @@
       </div>
 
       <div class="lobby-grid">
-        <!-- 방 만들기 -->
-        <div class="card create-card">
-          <h2 class="section-title">➕ 새 방 만들기</h2>
-          <div class="field">
-            <label for="room-title-input">방 제목</label>
-            <input id="room-title-input" type="text" maxlength="22" placeholder="예: 아메리카노 한 잔 내기!" />
-          </div>
-          <div class="field">
-            <label id="turn-limit-label">타이머</label>
-            <div class="timer-options" role="radiogroup" aria-labelledby="turn-limit-label">
-              <label class="timer-option"><input type="radio" name="turn-limit" value="15" /><span>15초</span></label>
-              <label class="timer-option"><input type="radio" name="turn-limit" value="20" /><span>20초</span></label>
-              <label class="timer-option"><input type="radio" name="turn-limit" value="0" checked /><span>제한 없음</span></label>
+        <div class="lobby-rooms">
+          <!-- 방 만들기 -->
+          <div class="card create-card">
+            <h2 class="section-title">➕ 새 방 만들기</h2>
+            <div class="field">
+              <label for="room-title-input">방 제목</label>
+              <input id="room-title-input" type="text" maxlength="22" placeholder="예: 아메리카노 한 잔 내기!" />
+            </div>
+            <div class="field">
+              <label id="turn-limit-label">타이머</label>
+              <div class="timer-options" role="radiogroup" aria-labelledby="turn-limit-label">
+                <label class="timer-option"><input type="radio" name="turn-limit" value="15" /><span>15초</span></label>
+                <label class="timer-option"><input type="radio" name="turn-limit" value="20" /><span>20초</span></label>
+                <label class="timer-option"><input type="radio" name="turn-limit" value="0" checked /><span>제한 없음</span></label>
+              </div>
+            </div>
+            <button id="create-room-btn" class="btn-primary">방 만들고 대기실 입장</button>
+
+            <div class="divider">또는 코드/링크로 직접 입장</div>
+            <div class="join-row">
+              <input id="join-code-input" type="text" placeholder="방 코드 또는 링크 붙여넣기" />
+              <button id="join-room-btn" class="btn-secondary">입장</button>
             </div>
           </div>
-          <button id="create-room-btn" class="btn-primary">방 만들고 대기실 입장</button>
 
-          <div class="divider">또는 코드/링크로 직접 입장</div>
-          <div class="join-row">
-            <input id="join-code-input" type="text" placeholder="방 코드 또는 링크 붙여넣기" />
-            <button id="join-room-btn" class="btn-secondary">입장</button>
+          <!-- 만들어진 방 목록 -->
+          <div class="card rooms-card">
+            <h2 class="section-title">
+              <span>🏠 열린 방 목록 (<span id="rooms-count">0</span>)</span>
+              <span id="lobby-broker-badge" style="font-size:0.75rem; color:var(--muted); font-weight:500;">연결 중...</span>
+            </h2>
+            <div id="rooms-list" class="rooms-list">
+              <div class="rooms-empty">로비 서버에 연결 중입니다...</div>
+            </div>
           </div>
         </div>
 
-        <!-- 만들어진 방 목록 -->
-        <div class="card rooms-card">
-          <h2 class="section-title">
-            <span>🏠 열린 방 목록 (<span id="rooms-count">0</span>)</span>
-            <span id="lobby-broker-badge" style="font-size:0.75rem; color:var(--muted); font-weight:500;">연결 중...</span>
-          </h2>
-          <div id="rooms-list" class="rooms-list">
-            <div class="rooms-empty">로비 서버에 연결 중입니다...</div>
-          </div>
-        </div>
+        <section class="card lobby-ranking" aria-labelledby="lobby-ranking-title">
+          <h2 id="lobby-ranking-title" class="section-title"><span aria-hidden="true">👑</span> 랭킹</h2>
+          <p id="lobby-my-rank" class="lobby-panel-status" hidden></p>
+          <p id="lobby-rank-status" class="lobby-panel-status" role="status">랭킹을 불러오는 중…</p>
+          <ol id="lobby-rank-list" class="lobby-player-list" aria-label="오목왕 순위"></ol>
+        </section>
+        <section class="card lobby-presence" aria-labelledby="lobby-presence-title">
+          <h2 id="lobby-presence-title" class="section-title">현재 접속자 <span id="lobby-online-count"></span></h2>
+          <p id="lobby-online-status" class="lobby-panel-status" role="status">접속 목록에 연결하는 중…</p>
+          <ul id="lobby-online-list" class="lobby-player-list"></ul>
+        </section>
       </div>
 
       <section id="match-records" class="card" aria-labelledby="match-record-title" hidden>
@@ -721,7 +779,6 @@
             <div class="player-info">
               <div class="player-name" id="name-black">흑돌</div>
               <div class="player-sub" id="sub-black">선공</div>
-              <button type="button" id="forbidden-rules-btn" class="forbidden-rules-btn" hidden>× 금수 안내</button>
             </div>
             <button type="button" id="edit-black-btn" class="nick-edit-btn" title="닉네임 수정">✏️</button>
             <button type="button" id="profile-black-btn" class="player-profile-btn" aria-label="상대 전적 보기" hidden>📊 전적 보기</button>
@@ -730,6 +787,7 @@
           <div class="center-meta">
             <span class="rule-pill">렌주룰</span>
             <span id="turn-clock" class="turn-clock" role="timer" aria-label="현재 차례 남은 시간" hidden></span>
+            <progress id="turn-gauge" class="turn-gauge" max="1" value="0" aria-label="착수 제한 시간 게이지" hidden></progress>
             <span id="move-count">0수</span>
           </div>
 
@@ -752,6 +810,10 @@
         <div class="board-wrap">
           <canvas id="omok-board" aria-label="19줄 오목판"></canvas>
           <div id="reaction-layer" class="reaction-layer"></div>
+          <div id="opening-countdown" class="opening-countdown" hidden>
+            <span id="opening-countdown-label" class="opening-countdown-label">대국 시작까지</span>
+            <strong id="opening-countdown-number" class="opening-countdown-number" role="timer" aria-label="대국 시작까지 남은 시간"></strong>
+          </div>
 
           <!-- 방 대기실 오버레이 -->
           <div id="wait-panel" class="wait-panel">
@@ -787,6 +849,7 @@
             <input type="checkbox" id="confirm-tap-toggle" />
             <span>실수 방지 (두 번 탭하여 착수)</span>
           </label>
+          <button type="button" id="forbidden-rules-btn" class="forbidden-rules-btn" hidden>× 금수 안내</button>
           <span id="turn-hint">대기실입니다.</span>
         </div>
       </div>
@@ -921,7 +984,7 @@
       <div id="mg-status" class="mg-status">상대방과 준비 중...</div>
       <div id="mg-result-box" class="mg-result-box">
         <strong id="mg-result-text" style="color:#fffbeb; font-size:1.02rem;"></strong>
-        <button id="mg-start-omok-btn" class="btn-primary" style="padding:10px 14px;">⚫ 바로 오목 시작하기</button>
+        <button id="mg-start-omok-btn" class="btn-primary" style="padding:10px 14px;">⚫ 바둑판 보기</button>
       </div>
     </div>
   </div>
@@ -953,6 +1016,7 @@
     <div class="modal">
       <h3 id="modal-title">알림</h3>
       <p id="modal-desc"></p>
+      <p id="profile-ranking" class="profile-ranking" role="status" hidden></p>
       <input id="modal-input" type="text" maxlength="14" style="display:none; margin-bottom:14px;" />
       <div class="modal-btns" id="modal-btns"></div>
     </div>
@@ -965,6 +1029,32 @@
       <h2 id="patch-notes-title">패치노트</h2>
       <form method="dialog"><button type="submit" class="btn-secondary" autofocus>닫기</button></form>
     </div>
+    <section class="patch-notes-entry">
+      <h3>1.0.16</h3>
+      <ul><li>착수 타이머에 남은 시간 게이지를 추가했습니다. 5초 이하부터는 게이지가 붉게 표시됩니다.</li></ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.13–1.0.15</h3>
+      <ul><li>선공 미니게임이 끝나면 5초 카운트다운 후 첫 착수와 턴 타이머가 시작됩니다.</li></ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.12</h3>
+      <ul><li>로비의 랭킹 제목에서 왕관을 왼쪽으로 옮겼습니다.</li></ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.11</h3>
+      <ul>
+        <li>금수 안내를 바둑판 아래로 옮겼습니다.</li>
+        <li>대국과 관전 화면의 전적 창에서 플레이어의 순위와 Elo 점수를 볼 수 있습니다.</li>
+      </ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.10</h3>
+      <ul>
+        <li>승패가 확인된 온라인 대국을 기준으로 랭킹을 집계합니다. 10판을 마치면 순위표에 이름과 점수가 표시됩니다.</li>
+        <li>로비에서 현재 접속자 목록을 확인할 수 있습니다.</li>
+      </ul>
+    </section>
     <section class="patch-notes-entry">
       <h3>1.0.8</h3>
       <ul><li>버전 옆의 패치노트 버튼에서 버전별 변경 사항을 확인할 수 있습니다.</li></ul>
@@ -1010,6 +1100,7 @@
       const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
       const TOPIC_PREFIX = "omok-kr-v5/";
       const DIR_TOPIC_PREFIX = TOPIC_PREFIX + "rooms/";
+      const LOBBY_PRESENCE_TOPIC = TOPIC_PREFIX + "online";
       const BROKERS = [
         { name: "EMQX(8084)", url: "wss://broker.emqx.io:8084/mqtt" },
         { name: "HiveMQ(8884)", url: "wss://broker.hivemq.com:8884/mqtt" },
@@ -1053,6 +1144,11 @@
       const googleLoginBtn = $("google-login-btn"), accountStatus = $("account-status"), accountLogoutBtn = $("account-logout-btn");
       const recordsPanel = $("match-records"), recordsRefresh = $("match-record-refresh"), recordsStatus = $("match-record-status");
       const recordsTotals = $("match-record-totals"), recentMatchList = $("recent-match-list");
+      const rankList = $("lobby-rank-list"), rankStatus = $("lobby-rank-status"), myRank = $("lobby-my-rank");
+      const onlineList = $("lobby-online-list"), onlineStatus = $("lobby-online-status"), onlineCount = $("lobby-online-count");
+      let rankRevision = 0, stopRankObserver = null;
+      const onlineSessions = new Map();
+      let lobbyPresence = null;
       const recordDates = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" });
       const rateFormatter = new Intl.NumberFormat("ko-KR", { style: "percent", maximumFractionDigits: 1 });
       const recordLabels = { win: "승리", loss: "패배", pending: "미확인" };
@@ -1075,6 +1171,7 @@
       const profileBlackBtn = $("profile-black-btn"), profileWhiteBtn = $("profile-white-btn");
       const spectatorCard = $("spectator-card"), spectatorCount = $("spectator-count"), spectatorList = $("spectator-list");
       const turnClock = $("turn-clock"), moveCountEl = $("move-count");
+      const turnGauge = $("turn-gauge");
       const turnHint = $("turn-hint"), resultBanner = $("result-banner"), resultText = $("result-text"), confirmTapToggle = $("confirm-tap-toggle");
       const undoBtn = $("undo-btn"), rematchBtn = $("rematch-btn"), bannerRematchBtn = $("banner-rematch-btn"), resignBtn = $("resign-btn"), leaveBtn = $("leave-btn");
       const chatCard = $("chat-card"), chatTitle = $("chat-title"), chatMessages = $("chat-messages"), chatInput = $("chat-input"), chatSendBtn = $("chat-send-btn");
@@ -1091,11 +1188,15 @@
       const mgFlickPanel = $("mg-flick-panel"), flickWindBadge = $("flick-wind-badge"), flickCanvas = $("mg-flick-canvas"), flickCtx = flickCanvas.getContext("2d");
       const flickPowerFill = $("flick-power-fill"), flickPowerThumb = $("flick-power-thumb"), flickPowerPct = $("flick-power-pct"), flickActionBtn = $("flick-action-btn");
       const mgStatus = $("mg-status"), mgResultBox = $("mg-result-box"), mgResultText = $("mg-result-text"), mgStartOmokBtn = $("mg-start-omok-btn");
+      const openingCountdown = $("opening-countdown"), openingLabel = $("opening-countdown-label"), openingNumber = $("opening-countdown-number");
+      const OPENING_COUNTDOWN_MS = 5000;
+      let openingInterval = null;
 
       const victoryBackdrop = $("victory-backdrop"), vEmblem = $("v-emblem"), vKicker = $("v-kicker"), vTitle = $("v-title"), vSub = $("v-sub");
       const vBlackSide = $("v-black-side"), vWhiteSide = $("v-white-side"), vBlackName = $("v-black-name"), vWhiteName = $("v-white-name");
       const vMoves = $("v-moves"), vRematchBtn = $("v-rematch-btn"), vInspectBtn = $("v-inspect-btn"), vLeaveBtn = $("v-leave-btn");
       const modalBackdrop = $("modal-backdrop"), modalTitle = $("modal-title"), modalDesc = $("modal-desc"), modalInput = $("modal-input"), modalBtns = $("modal-btns");
+      const profileRanking = $("profile-ranking");
       let modalRevision = 0;
       const toastEl = $("toast");
 
@@ -1150,6 +1251,7 @@
         anim: null, winActionAnim: null,
         rematchSent: false, rematchReceived: false, connected: false,
         gameStarted: false, inMiniGame: false, firstTurnDecided: false,
+        preparing: false, openingDeadline: 0, peerSupportsCountdown: false,
       };
 
       const spectators = new Map();
@@ -1181,14 +1283,17 @@
       function showScreen(target) {
         state.screen = target;
         layoutRoot.classList.toggle("home-layout", target === "nick");
+        layoutRoot.classList.toggle("lobby-layout", target === "lobby");
         layoutRoot.classList.toggle("game-layout", target === "game");
         nickScreen.style.display = target === "nick" ? "grid" : "none";
         lobbyScreen.style.display = target === "lobby" ? "flex" : "none";
         gameScreen.style.display = target === "game" ? "grid" : "none";
         if (target !== "game") inviteBox.style.display = "none";
+        if (target !== "lobby") stopLobbyRanking();
 
         if (target === "nick") {
           stopLobbyDirectory();
+          stopLobbyPresence();
           setConnStatus("", "닉네임 설정");
           startHeroAnim();
           setTimeout(() => {
@@ -1199,10 +1304,13 @@
           lobbyMyNick.textContent = state.myNick;
           setConnStatus("waiting", "로비 접속 중");
           startLobbyDirectory();
+          startLobbyPresence();
+          startLobbyRanking();
           if (accountUser) loadLobbyRecords();
         } else {
           stopHeroAnim();
           stopLobbyDirectory();
+          startLobbyPresence();
         }
       }
 
@@ -1296,6 +1404,8 @@
 
       function createTestAccounts() {
         const reportsByPlayer = new Map();
+        const rankRounds = new Map();
+        const rankListeners = new Set();
         function getMatches(uid) {
           return [...(reportsByPlayer.get(uid)?.values() || [])].reverse();
         }
@@ -1306,10 +1416,24 @@
           };
         }
         return {
+          observeRankRounds(onResults) {
+            rankListeners.add(onResults);
+            onResults([...rankRounds.values()]);
+            return () => rankListeners.delete(onResults);
+          },
+          async loadRankRounds() { return [...rankRounds.values()]; },
           async reportResult(report) {
             if (report.outcome === "draw") return;
             if (!reportsByPlayer.has(report.authorUid)) reportsByPlayer.set(report.authorUid, new Map());
             reportsByPlayer.get(report.authorUid).set(report.roundId, { ...report, finishedAt: Date.now() });
+            const peer = reportsByPlayer.get(report.opponentUid)?.get(report.roundId);
+            if (peer?.opponentUid !== report.authorUid || peer.outcome === report.outcome || rankRounds.has(report.roundId)) return;
+            const [winner, loser] = report.outcome === "win" ? [report, peer] : [peer, report];
+            rankRounds.set(report.roundId, {
+              roundId: report.roundId, winnerUid: winner.authorUid, loserUid: loser.authorUid,
+              winnerNick: loser.opponentNick, loserNick: winner.opponentNick, playedAt: Date.now(),
+            });
+            for (const listener of rankListeners) listener([...rankRounds.values()]);
           },
           async loadRecords(uid) {
             const matches = getMatches(uid);
@@ -1331,6 +1455,8 @@
         if (!canOpenLocalTest() || localTest || state.screen !== "lobby") return;
         localStorage.setItem(testOwnerKey, accountUser.uid);
         stopLobbyDirectory();
+        stopLobbyRanking();
+        stopLobbyPresence();
         localTest = { relay: createTestRelay(), accounts: createTestAccounts(), seats: new Map() };
         window.getOmokTestSeat = (source, role) => {
           const seat = localTest?.seats.get(role);
@@ -1476,6 +1602,64 @@
 
       recordsRefresh.addEventListener("click", loadLobbyRecords);
 
+      function stopLobbyRanking() {
+        rankRevision++;
+        stopRankObserver?.();
+        stopRankObserver = null;
+      }
+
+      async function startLobbyRanking() {
+        stopLobbyRanking();
+        rankList.replaceChildren();
+        myRank.hidden = true;
+        rankStatus.hidden = false;
+        if (!accountUser || !accounts?.observeRankRounds) {
+          rankStatus.textContent = "로그인하면 순위를 확인할 수 있습니다.";
+          return;
+        }
+        rankStatus.textContent = "랭킹을 불러오는 중…";
+        const revision = rankRevision;
+        const uid = accountUser.uid;
+        const onError = (error) => {
+          if (revision !== rankRevision) return;
+          console.error("Ranking could not be loaded", error);
+          rankList.replaceChildren();
+          myRank.hidden = true;
+          rankStatus.hidden = false;
+          rankStatus.textContent = "랭킹을 불러오지 못했습니다.";
+        };
+        try {
+          const { RANK_MIN_GAMES, summarizeRanking } = await import("./match-records.mjs");
+          if (revision !== rankRevision) return;
+          stopRankObserver = accounts.observeRankRounds((rounds) => {
+            if (revision !== rankRevision) return;
+            const { ranked, players } = summarizeRanking(rounds);
+            const own = players.get(uid);
+            const played = (own?.wins || 0) + (own?.losses || 0);
+            myRank.hidden = false;
+            myRank.textContent = own?.rank
+              ? `내 순위 ${own.rank}위 · ${own.rating}점`
+              : `순위 등록까지 ${RANK_MIN_GAMES - played}판 남음 (${played}/${RANK_MIN_GAMES})`;
+            rankStatus.hidden = ranked.length > 0;
+            rankStatus.textContent = "아직 10판을 마친 플레이어가 없습니다.";
+            rankList.replaceChildren(...ranked.map((entry) => {
+              const row = document.createElement("li");
+              row.className = entry.uid === uid ? "rank-entry my-rank" : "rank-entry";
+              const place = document.createElement("strong");
+              const name = document.createElement("span");
+              const points = document.createElement("strong");
+              const record = document.createElement("small");
+              place.textContent = `${entry.rank}위`;
+              name.textContent = entry.uid === uid ? state.myNick : entry.nickname;
+              points.textContent = `${entry.rating}점`;
+              record.textContent = formatRecordTotals({ win: entry.wins, loss: entry.losses });
+              row.append(place, name, points, record);
+              return row;
+            }));
+          }, onError);
+        } catch (error) { onError(error); }
+      }
+
       function profileUidForColor(color) {
         if (!accountUser || !state.connected) return "";
         if (state.mode === "spectator") return watch.playerUids[color] || "";
@@ -1492,13 +1676,29 @@
         const revision = showModal(`${nickname} 전적`, "전적을 불러오는 중…", close);
         const isCurrent = () => modalRevision === revision && state.roomId === roomId
           && state.mode === mode && profileUidForColor(color) === uid;
-        try {
-          const totals = await accounts.loadProfile(uid);
-          if (isCurrent()) modalDesc.textContent = `전체 ${formatRecordTotals(totals)}`;
-        } catch (error) {
-          console.error("Player profile could not be loaded", error);
-          if (isCurrent()) modalDesc.textContent = "전적을 불러오지 못했습니다. 다시 열어 주세요.";
-        }
+        profileRanking.hidden = false;
+        profileRanking.textContent = "순위를 불러오는 중…";
+        const loadTotals = async () => {
+          try {
+            const totals = await accounts.loadProfile(uid);
+            if (isCurrent()) modalDesc.textContent = `전체 ${formatRecordTotals(totals)}`;
+          } catch (error) {
+            console.error("Player profile could not be loaded", error);
+            if (isCurrent()) modalDesc.textContent = "전적을 불러오지 못했습니다. 다시 열어 주세요.";
+          }
+        };
+        const loadRank = async () => {
+          try {
+            const [{ summarizeRanking }, rounds] = await Promise.all([import("./match-records.mjs"), accounts.loadRankRounds()]);
+            if (!isCurrent()) return;
+            const rank = summarizeRanking(rounds).players.get(uid);
+            profileRanking.textContent = rank?.rank ? `${rank.rank}위 · Elo ${rank.rating}점` : "순위 미등록";
+          } catch (error) {
+            console.error("Player ranking could not be loaded", error);
+            if (isCurrent()) profileRanking.textContent = "순위를 불러오지 못했습니다.";
+          }
+        };
+        await Promise.all([loadTotals(), loadRank()]);
       }
 
       profileBlackBtn.addEventListener("click", () => openPlayerProfile(BLACK));
@@ -1516,6 +1716,7 @@
               nickInput.value = v;
               lobbyMyNick.textContent = v;
               gameStorage.setItem(nicknameKey(), v);
+              sendLobbyPresence();
               showToast("닉네임이 변경되었습니다.");
             },
           },
@@ -1525,6 +1726,108 @@
       // =========================================
       // 로비 실시간 방 목록 (MQTT Retained Directory)
       // =========================================
+      function renderLobbyPresence() {
+        const users = new Map();
+        for (const session of onlineSessions.values()) {
+          if (!users.has(session.uid) || users.get(session.uid).seenAt <= session.seenAt) users.set(session.uid, session);
+        }
+        const active = [...users.values()].sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
+        onlineCount.textContent = lobbyPresence?.subscribed ? `${active.length}명` : "";
+        onlineStatus.hidden = active.length > 0;
+        onlineStatus.textContent = lobbyPresence?.subscribed ? "접속 중인 플레이어가 없습니다." : "접속 목록에 연결하는 중…";
+        onlineList.replaceChildren(...active.map(({ uid, nickname }) => {
+          const row = document.createElement("li");
+          row.textContent = uid === accountUser?.uid ? `${nickname} (나)` : nickname;
+          return row;
+        }));
+      }
+
+      function sendLobbyPresence(requestReply = false) {
+        const presence = lobbyPresence;
+        if (!presence?.subscribed || !presence.socket.connected || !accountUser || !state.myNick) return;
+        const message = { type: "online", sessionId: presence.id, uid: accountUser.uid, nickname: state.myNick, requestReply };
+        onlineSessions.set(presence.id, { ...message, seenAt: Date.now() });
+        presence.socket.publish(LOBBY_PRESENCE_TOPIC, JSON.stringify(message), { qos: 0 });
+        renderLobbyPresence();
+      }
+
+      function stopLobbyPresence() {
+        const presence = lobbyPresence;
+        lobbyPresence = null;
+        if (presence) {
+          clearTimeout(presence.timeout);
+          clearInterval(presence.heartbeat);
+          if (presence.socket.connected) presence.socket.publish(LOBBY_PRESENCE_TOPIC, presence.leave, { qos: 1 });
+          presence.socket.end(!presence.socket.connected);
+        }
+        onlineSessions.clear();
+        renderLobbyPresence();
+      }
+
+      function startLobbyPresence(brokerIndex = 0) {
+        if (lobbyPresence || !accountUser || !state.myNick) return;
+        const broker = BROKERS[brokerIndex];
+        if (!relay || !broker) {
+          onlineStatus.textContent = "접속자 목록에 연결하지 못했습니다.";
+          return;
+        }
+        const id = randomCode(16);
+        const leave = JSON.stringify({ type: "offline", sessionId: id });
+        const socket = relay.connect(broker.url, {
+          clientId: "omok_online_" + id, clean: true, keepalive: 25, connectTimeout: 4500, reconnectPeriod: 3000,
+          will: { topic: LOBBY_PRESENCE_TOPIC, payload: leave, qos: 1, retain: false },
+        });
+        const presence = { id, leave, socket, subscribed: false, timeout: null, heartbeat: null };
+        lobbyPresence = presence;
+        function tryNextBroker() {
+          if (lobbyPresence !== presence) return;
+          stopLobbyPresence();
+          startLobbyPresence(brokerIndex + 1);
+        }
+        presence.timeout = setTimeout(tryNextBroker, 4800);
+        socket.on("connect", () => {
+          socket.subscribe(LOBBY_PRESENCE_TOPIC, { qos: 1 }, (error) => {
+            if (lobbyPresence !== presence) return;
+            if (error) { tryNextBroker(); return; }
+            clearTimeout(presence.timeout);
+            presence.timeout = null;
+            clearInterval(presence.heartbeat);
+            presence.subscribed = true;
+            sendLobbyPresence(true);
+            presence.heartbeat = setInterval(() => {
+              for (const [sessionId, session] of onlineSessions) {
+                if (Date.now() - session.seenAt > 95000) onlineSessions.delete(sessionId);
+              }
+              sendLobbyPresence();
+            }, 25000);
+          });
+        });
+        socket.on("offline", () => {
+          if (lobbyPresence !== presence) return;
+          presence.subscribed = false;
+          clearInterval(presence.heartbeat);
+          onlineSessions.clear();
+          renderLobbyPresence();
+        });
+        socket.on("error", () => { if (!presence.subscribed && presence.timeout !== null) tryNextBroker(); });
+        socket.on("message", (topic, payload) => {
+          if (lobbyPresence !== presence || topic !== LOBBY_PRESENCE_TOPIC) return;
+          const message = readMessage(payload);
+          const sessionId = message?.sessionId;
+          if (typeof sessionId !== "string" || sessionId === id || !/^[a-z0-9]{16}$/i.test(sessionId)) return;
+          if (message.type === "offline") {
+            if (onlineSessions.delete(sessionId)) renderLobbyPresence();
+            return;
+          }
+          const uid = readOpponentUid(message.uid);
+          const nickname = typeof message.nickname === "string" ? message.nickname.trim().slice(0, 14) : "";
+          if (message.type !== "online" || !uid || !nickname) return;
+          onlineSessions.set(sessionId, { uid, nickname, seenAt: Date.now() });
+          if (message.requestReply) sendLobbyPresence();
+          else renderLobbyPresence();
+        });
+      }
+
       function stopLobbyDirectory() {
         clearTimeout(lobbyConnectTimeout);
         clearInterval(lobbySweepInterval);
@@ -2196,14 +2499,67 @@
 
       function openBoardAfterMiniGame() {
         if (!state.inMiniGame || !state.firstTurnDecided) return;
+        state.preparing = state.mode === "local" || state.peerSupportsCountdown;
         hideMiniGameModal();
         drawBoard();
-        if (state.turnLimit && state.mode === "online" && state.role === "guest") {
+        if (state.mode === "local") startOpeningCountdown(OPENING_COUNTDOWN_MS);
+        else if (state.role === "guest" && (state.preparing || state.turnLimit)) {
           publishToPeer({ type: "turn_ready", roundId: state.roundId });
+        } else if (state.preparing) {
+          startHostOpeningCountdown();
         } else startTurnClock();
       }
 
       mgStartOmokBtn.addEventListener("click", openBoardAfterMiniGame);
+
+      function renderOpeningCountdown() {
+        openingCountdown.hidden = !state.preparing;
+        if (!state.preparing) return;
+        const remaining = Math.max(0, Math.ceil((state.openingDeadline - performance.now()) / 1000));
+        const counting = remaining > 0;
+        const label = counting ? "대국 시작까지" : state.openingDeadline ? "곧 대국이 시작됩니다" : "대국 준비 중";
+        const number = counting ? `${remaining}초` : "";
+        if (openingLabel.textContent !== label) openingLabel.textContent = label;
+        if (openingNumber.textContent !== number) openingNumber.textContent = number;
+        openingNumber.hidden = !counting;
+      }
+
+      function stopOpeningCountdown() {
+        clearInterval(openingInterval);
+        openingInterval = null;
+        state.preparing = false;
+        state.openingDeadline = 0;
+        renderOpeningCountdown();
+      }
+
+      function startOpeningCountdown(duration) {
+        clearInterval(openingInterval);
+        state.preparing = true;
+        state.openingDeadline = performance.now() + duration;
+        openingInterval = setInterval(() => {
+          renderOpeningCountdown();
+          if (performance.now() < state.openingDeadline) return;
+          if (state.mode === "spectator" || (state.mode === "online" && state.role === "guest")) {
+            clearInterval(openingInterval);
+            openingInterval = null;
+            return;
+          }
+          if (state.mode === "online") {
+            if (!state.connected || !client?.connected) return;
+            publishToPeer({ type: "opening_start", roundId: state.roundId });
+          }
+          stopOpeningCountdown();
+          updateUI();
+          startTurnClock();
+        }, 100);
+        updateUI();
+      }
+
+      function startHostOpeningCountdown() {
+        if (!state.preparing || state.inMiniGame || !state.peerReady || state.openingDeadline || !client?.connected) return;
+        publishToPeer({ type: "opening_countdown", roundId: state.roundId });
+        startOpeningCountdown(OPENING_COUNTDOWN_MS);
+      }
 
       // =========================================
       // 이모티콘 효과 & 대국 중 닉네임 수정
@@ -2256,6 +2612,7 @@
                 const prev = state.myNick;
                 state.myNick = newNick; nickInput.value = newNick; lobbyMyNick.textContent = newNick;
                 gameStorage.setItem(nicknameKey(), newNick);
+                sendLobbyPresence();
                 updateUI(); updateWaitPanel();
                 if (victoryBackdrop.classList.contains("show")) showVictoryModal();
                 if (state.role === "host" && (state.connected || !state.gameStarted)) {
@@ -2475,6 +2832,7 @@
 
       function showModal(title, desc, buttons, inputOpts = null) {
         modalTitle.textContent = title; modalDesc.textContent = desc; modalBtns.innerHTML = "";
+        profileRanking.hidden = true;
         if (inputOpts) {
           modalInput.style.display = "block"; modalInput.value = inputOpts.value || ""; modalInput.placeholder = inputOpts.placeholder || "";
         } else { modalInput.style.display = "none"; modalInput.onkeydown = null; }
@@ -2860,13 +3218,17 @@
       }
 
       function canPlayTurn() {
-        return state.gameStarted && state.firstTurnDecided && !state.inMiniGame && state.winner === 0
+        return state.gameStarted && state.firstTurnDecided && !state.inMiniGame && !state.preparing && state.winner === 0
           && (state.mode === "local" || (state.mode === "online" && state.connected && client?.connected));
       }
 
       function renderTurnClock() {
-        const remaining = Math.max(0, Math.ceil((state.turnDeadline - performance.now()) / 1000));
+        const remainingMs = Math.max(0, state.turnDeadline - performance.now());
+        const remaining = Math.ceil(remainingMs / 1000);
         turnClock.hidden = !state.turnDeadline;
+        turnGauge.hidden = turnClock.hidden;
+        if (!turnGauge.hidden) turnGauge.max = state.turnLimit * 1000;
+        turnGauge.value = remainingMs;
         const urgent = Boolean(state.turnDeadline) && remaining >= 1 && remaining <= 5;
         turnClock.classList.toggle("urgent", urgent);
         turnClock.classList.toggle("critical", urgent && remaining <= 2);
@@ -3003,7 +3365,7 @@
       }
 
       function resetRound(swapColors = false) {
-        stopAnimLoop(); hideVictoryModal(); stopTurnClock();
+        stopAnimLoop(); hideVictoryModal(); stopTurnClock(); stopOpeningCountdown();
         if (swapColors) state.hostColor = state.hostColor === BLACK ? WHITE : BLACK;
         if (state.mode === "online") state.myColor = state.role === "host" ? state.hostColor : (state.hostColor === BLACK ? WHITE : BLACK);
         state.board = createEmptyBoard(); state.moves = []; state.turn = BLACK; state.winner = 0; state.winLine = [];
@@ -3015,6 +3377,7 @@
 
       function updateUI() {
         const watching = state.mode === "spectator";
+        renderOpeningCountdown();
         moveCountEl.textContent = `${state.moves.length}수`;
         let blackName = "흑돌", whiteName = "백돌", blackTag = false, whiteTag = false;
         if (state.mode === "local") {
@@ -3057,7 +3420,8 @@
           }
         } else {
           resultBanner.classList.remove("show");
-          if (watching) turnHint.textContent = watch.notice || (state.firstTurnDecided ? "실시간 관전 중" : "선공을 정하는 중입니다.");
+          if (state.preparing) turnHint.textContent = "대국 준비 중";
+          else if (watching) turnHint.textContent = watch.notice || (state.firstTurnDecided ? "실시간 관전 중" : "선공을 정하는 중입니다.");
           else if (state.mode === "online" && !state.gameStarted) turnHint.textContent = state.connected ? "방장이 게임 시작을 누르기를 기다리는 중..." : "상대방 입장을 기다리는 중입니다...";
           else if (state.inMiniGame) turnHint.textContent = "선공 정하기 미니게임 진행 중...";
           else if (state.mode === "online" && !state.connected) turnHint.textContent = "상대방과의 연결이 끊겼습니다.";
@@ -3068,7 +3432,7 @@
           turnHint.textContent = watch.notice || state.resultReason;
         }
         const inOnline = state.mode === "online";
-        const locked = state.inMiniGame || (inOnline && !state.gameStarted);
+        const locked = state.inMiniGame || state.preparing || (inOnline && !state.gameStarted);
         undoBtn.disabled = locked || state.moves.length === 0 || state.winner !== 0 || (inOnline && !state.connected);
         resignBtn.disabled = locked || state.winner !== 0 || (inOnline && !state.connected);
         rematchBtn.disabled = locked || (inOnline && !state.connected);
@@ -3393,6 +3757,8 @@
             spectatorChat: true,
             winner: state.winner, winLine: state.winLine, resultReason: state.resultReason,
             firstTurnDecided: state.firstTurnDecided && !state.inMiniGame, turn: state.turn,
+            preparing: state.preparing,
+            openingRemaining: state.openingDeadline ? Math.max(0, state.openingDeadline - performance.now()) : 0,
             turnLimit: state.turnLimit, remaining: Math.max(0, state.turnDeadline - performance.now()),
           }), { qos: 1 });
         });
@@ -3442,6 +3808,13 @@
         state.winLine = Array.isArray(msg.winLine) ? msg.winLine.filter((point) =>
           Array.isArray(point) && Number.isInteger(point[0]) && Number.isInteger(point[1]) && inBounds(point[0], point[1])) : [];
         state.turnLimit = normalizeTurnLimit(msg.turnLimit);
+        stopOpeningCountdown();
+        if (!state.winner && msg.preparing === true) {
+          state.preparing = true;
+          if (Number.isFinite(msg.openingRemaining) && msg.openingRemaining > 0) {
+            startOpeningCountdown(Math.min(msg.openingRemaining, OPENING_COUNTDOWN_MS));
+          }
+        }
         if (!state.winner && Number.isFinite(msg.remaining) && msg.remaining > 0 && state.turnLimit) {
           setTurnClock(Math.min(msg.remaining, state.turnLimit * 1000));
         } else stopTurnClock();
@@ -3465,6 +3838,7 @@
         clearTimeout(connectTimeout);
         clearInterval(watch.heartbeat);
         stopTurnClock();
+        stopOpeningCountdown();
         showSpectatorNames([]);
         const socket = client;
         client = null;
@@ -3513,6 +3887,7 @@
           state.connected = false;
           watch.notice = "관전 연결을 다시 시도하는 중입니다...";
           stopTurnClock();
+          stopOpeningCountdown();
           setConnStatus("waiting", "재연결 중");
           updateUI();
         });
@@ -3524,7 +3899,9 @@
       function cleanupRoomNetwork() {
         clearTimeout(connectTimeout); clearInterval(helloInterval); clearInterval(roomHeartbeatInterval);
         stopTurnClock();
+        stopOpeningCountdown();
         state.peerReady = false;
+        state.peerSupportsCountdown = false;
         state.connected = false; state.oppId = ""; state.opponentUid = "";
         startRecordableRound("");
         clearInterval(watch.heartbeat);
@@ -3596,7 +3973,8 @@
         connectTimeout = setTimeout(() => { if (!settled) { settled = true; try { client.end(true); } catch (_) {} connectHostToBroker(brokerIdx + 1, codePart); } }, 4200);
 
         client.on("connect", () => {
-          if (settled) return; settled = true; clearTimeout(connectTimeout);
+          if (settled) { startHostOpeningCountdown(); return; }
+          settled = true; clearTimeout(connectTimeout);
           client.subscribe([getSubTopic(), getPresenceTopic()], { qos: 1 }, (err) => {
             if (err) { try { client.end(true); } catch (_) {} connectHostToBroker(brokerIdx + 1, codePart); return; }
             setConnStatus("waiting", "상대방 대기 중");
@@ -3651,7 +4029,7 @@
             if (err) return;
             const sendHello = () => {
               if (!state.connected && client && client.connected) {
-                publishToPeer({ type: "hello", nickname: state.myNick, accountUid: accountUser?.uid });
+                publishToPeer({ type: "hello", nickname: state.myNick, accountUid: accountUser?.uid, openingCountdown: true });
               }
             };
             sendHello(); clearInterval(helloInterval); helloInterval = setInterval(sendHello, 1800);
@@ -3686,6 +4064,7 @@
             }
             state.oppId = msg.from; state.oppNick = msg.nickname || "플레이어 2"; state.connected = true;
             state.opponentUid = readOpponentUid(msg.accountUid);
+            state.peerSupportsCountdown = msg.openingCountdown === true;
             setConnStatus("connected", "연결됨"); inviteBox.style.display = "none";
 
             publishRoomDirectory(currentRoomStatus(), 2);
@@ -3694,6 +4073,7 @@
               accountUid: accountUser?.uid, roundId: state.roundId,
               turnLimit: state.turnLimit, hostColor: state.hostColor, moves: state.moves, winner: state.winner, resultReason: state.resultReason,
               gameStarted: state.gameStarted, firstTurnDecided: state.firstTurnDecided, spectators: watch.names,
+              openingCountdown: state.peerSupportsCountdown,
             });
             appendChat("", `${state.oppNick}님이 입장했습니다! '게임 시작' 버튼을 눌러주세요.`, "sys");
             showToast(`${state.oppNick}님이 입장했습니다!`);
@@ -3713,6 +4093,7 @@
             clearTimeout(connectTimeout); clearInterval(helloInterval); stopAnimLoop();
             state.oppId = msg.from; state.oppNick = msg.nickname || "방장"; state.roomTitle = msg.roomTitle || "대국 대기실";
             state.opponentUid = readOpponentUid(msg.accountUid);
+            state.peerSupportsCountdown = msg.openingCountdown === true;
             startRecordableRound(msg.roundId);
             state.connected = true; state.turnLimit = normalizeTurnLimit(msg.turnLimit); state.hostColor = msg.hostColor;
             state.myColor = state.hostColor === BLACK ? WHITE : BLACK;
@@ -3755,9 +4136,21 @@
             break;
 
           case "turn_ready":
-            if (!isRoundPeer(msg) || state.role !== "host" || !state.turnLimit || state.peerReady) return;
+            if (!isRoundPeer(msg) || state.role !== "host" || (!state.peerSupportsCountdown && !state.turnLimit) || state.peerReady) return;
             state.peerReady = true;
-            startTurnClock();
+            if (state.peerSupportsCountdown) startHostOpeningCountdown();
+            else startTurnClock();
+            break;
+
+          case "opening_countdown":
+            if (!isRoundPeer(msg) || state.role !== "guest" || !state.peerSupportsCountdown || !state.preparing || state.openingDeadline) return;
+            startOpeningCountdown(OPENING_COUNTDOWN_MS);
+            break;
+
+          case "opening_start":
+            if (!isRoundPeer(msg) || state.role !== "guest" || !state.peerSupportsCountdown || !state.preparing) return;
+            stopOpeningCountdown();
+            updateUI();
             break;
 
           case "turn_clock":
@@ -3837,7 +4230,7 @@
             break;
 
           case "forfeit":
-            if (!isRoundPeer(msg) || state.role !== "guest" || state.winner !== 0
+            if (!isRoundPeer(msg) || state.role !== "guest" || state.winner !== 0 || state.preparing
               || (msg.loser !== BLACK && msg.loser !== WHITE) || (msg.reason !== "timeout" && msg.reason !== "resign")) return;
             finishForfeit(msg.loser, msg.reason);
             break;
@@ -3869,6 +4262,7 @@
 
           case "peer_left":
             if (state.connected && msg.from === state.oppId) {
+              stopOpeningCountdown();
               hideMiniGameModal();
               stopTurnClock();
               state.peerReady = false;
@@ -3896,6 +4290,7 @@
       }
 
       window.addEventListener("beforeunload", () => {
+        stopLobbyPresence();
         if (state.mode === "spectator") sendWatchPresence(false);
         if (state.mode === "online" && client && client.connected) {
           if (state.role === "host") deleteRoomDirectory();

@@ -2,9 +2,57 @@ const firebaseVersion = "12.7.0";
 const sdk = `https://www.gstatic.com/firebasejs/${firebaseVersion}`;
 const opposite = { win: "loss", loss: "win" };
 const recentMatchLimit = 10;
+export const RANK_MIN_GAMES = 10;
+const INITIAL_RATING = 1200;
+const ELO_K = 24;
 
 function resultMatches(report, peer) {
   return peer?.opponentUid === report.authorUid && peer.outcome === opposite[report.outcome];
+}
+
+function rankRoundFromReports(report, peer) {
+  if (!report?.finishedAt || !peer?.finishedAt || !resultMatches(report, peer)) return null;
+  const [winner, loser] = report.outcome === "win" ? [report, peer] : [peer, report];
+  return {
+    winnerUid: winner.authorUid, loserUid: loser.authorUid,
+    winnerNick: loser.opponentNick, loserNick: winner.opponentNick,
+    playedAt: winner.finishedAt.toMillis() >= loser.finishedAt.toMillis() ? winner.finishedAt : loser.finishedAt,
+  };
+}
+
+export function summarizeRanking(rounds) {
+  const players = new Map();
+  const seenRounds = new Set();
+  const ordered = [...rounds].sort((a, b) => a.playedAt - b.playedAt || a.roundId.localeCompare(b.roundId));
+  function player(uid) {
+    if (!players.has(uid)) players.set(uid, { uid, rating: INITIAL_RATING, wins: 0, losses: 0 });
+    return players.get(uid);
+  }
+
+  for (const round of ordered) {
+    if (seenRounds.has(round.roundId) || round.winnerUid === round.loserUid) continue;
+    seenRounds.add(round.roundId);
+    const winner = player(round.winnerUid);
+    const loser = player(round.loserUid);
+    const expected = 1 / (1 + 10 ** ((loser.rating - winner.rating) / 400));
+    const points = Math.round(ELO_K * (1 - expected));
+    winner.rating += points;
+    loser.rating -= points;
+    winner.wins++;
+    loser.losses++;
+    winner.nickname = round.winnerNick;
+    loser.nickname = round.loserNick;
+  }
+
+  const eligible = [...players.values()]
+    .filter((entry) => entry.wins + entry.losses >= RANK_MIN_GAMES)
+    .sort((a, b) => b.rating - a.rating || a.nickname.localeCompare(b.nickname, "ko") || a.uid.localeCompare(b.uid));
+  const ranked = eligible.map((entry, index) => {
+    if (!index || eligible[index - 1].rating !== entry.rating) entry.rank = index + 1;
+    else entry.rank = eligible[index - 1].rank;
+    return entry;
+  });
+  return { ranked, players };
 }
 
 export function summarizeRecords(ownReports, peerReports) {
@@ -13,6 +61,7 @@ export function summarizeRecords(ownReports, peerReports) {
   ]));
   const totals = { win: 0, loss: 0 };
   const confirmed = [];
+  const rankRounds = [];
 
   const matches = [];
   for (const report of ownReports) {
@@ -22,6 +71,8 @@ export function summarizeRecords(ownReports, peerReports) {
     if (matchesPeer) {
       totals[report.outcome] += 1;
       confirmed.push(report);
+      const round = rankRoundFromReports(report, peer);
+      if (round) rankRounds.push({ roundId: report.roundId, data: round });
     }
     matches.push({
       opponentNick: report.opponentNick,
@@ -31,7 +82,7 @@ export function summarizeRecords(ownReports, peerReports) {
   }
 
   matches.sort((first, second) => second.finishedAt - first.finishedAt);
-  return { totals, recent: matches.slice(0, recentMatchLimit), confirmed };
+  return { totals, recent: matches.slice(0, recentMatchLimit), confirmed, rankRounds };
 }
 
 export async function connectAccounts(config) {
@@ -44,6 +95,8 @@ export async function connectAccounts(config) {
   const auth = authSdk.getAuth(app);
   const db = dbSdk.getFirestore(app);
   const reports = dbSdk.collection(db, "omokMatchReports");
+  const rankRounds = dbSdk.collection(db, "omokRankRounds");
+  const knownRankRounds = new Set();
   const profileDoc = (uid) => dbSdk.doc(db, "omokProfileStats", uid);
 
   async function countProfileRound({ roundId, authorUid, outcome }) {
@@ -70,6 +123,23 @@ export async function connectAccounts(config) {
     }
   }
 
+  async function syncRankRound(roundId, rankRound) {
+    if (!rankRound || knownRankRounds.has(roundId)) return;
+    const currentUid = auth.currentUser?.uid;
+    if (currentUid !== rankRound.winnerUid && currentUid !== rankRound.loserUid) return;
+    const round = dbSdk.doc(rankRounds, roundId);
+    await dbSdk.runTransaction(db, async (transaction) => {
+      if (!(await transaction.get(round)).exists()) transaction.set(round, rankRound);
+    });
+    knownRankRounds.add(roundId);
+  }
+
+  async function syncRankRounds(entries) {
+    for (let offset = 0; offset < entries.length; offset += 8) {
+      await Promise.all(entries.slice(offset, offset + 8).map(({ roundId, data }) => syncRankRound(roundId, data)));
+    }
+  }
+
   function waitForPeerResult(report) {
     const peerReport = dbSdk.query(reports,
       dbSdk.where("opponentUid", "==", report.authorUid),
@@ -79,7 +149,12 @@ export async function connectAccounts(config) {
       const peer = snapshot.docs.map((doc) => doc.data()).find((entry) => entry.authorUid === report.opponentUid);
       if (!peer) return;
       stop();
-      if (resultMatches(report, peer)) countProfileRound(report).catch(logProfileSyncError);
+      if (resultMatches(report, peer)) {
+        countProfileRound(report).catch(logProfileSyncError);
+        dbSdk.getDocFromServer(dbSdk.doc(reports, `${report.roundId}_${report.authorUid}`))
+          .then((own) => syncRankRound(report.roundId, rankRoundFromReports(own.data(), peer)))
+          .catch(logRankSyncError);
+      }
     }, (error) => {
       stop();
       logProfileSyncError(error);
@@ -95,10 +170,28 @@ export async function connectAccounts(config) {
     console.error("Profile stats could not be updated", error);
   }
 
+  function logRankSyncError(error) {
+    console.error("Ranked results could not be updated", error);
+  }
+
+  function readRankRounds(snapshot) {
+    return snapshot.docs.map((doc) => {
+      knownRankRounds.add(doc.id);
+      const data = doc.data();
+      return { ...data, roundId: doc.id, playedAt: data.playedAt.toMillis() };
+    });
+  }
+
   return {
     observeUser: (callback) => authSdk.onAuthStateChanged(auth, callback),
     signIn: () => authSdk.signInWithPopup(auth, new authSdk.GoogleAuthProvider()),
     signOut: () => authSdk.signOut(auth),
+    observeRankRounds(onResults, onError) {
+      return dbSdk.onSnapshot(rankRounds, (snapshot) => onResults(readRankRounds(snapshot)), onError);
+    },
+    async loadRankRounds() {
+      return readRankRounds(await dbSdk.getDocsFromServer(rankRounds));
+    },
     async reportResult(report) {
       await dbSdk.setDoc(dbSdk.doc(reports, `${report.roundId}_${report.authorUid}`), {
         ...report, finishedAt: dbSdk.serverTimestamp(),
@@ -110,8 +203,9 @@ export async function connectAccounts(config) {
         dbSdk.getDocsFromServer(dbSdk.query(reports, dbSdk.where(field, "==", uid)))
       )));
       const ownReports = own.docs.map((doc) => doc.data({ serverTimestamps: "estimate" }));
-      const { totals, recent, confirmed } = summarizeRecords(ownReports, peer.docs.map((doc) => doc.data()));
+      const { totals, recent, confirmed, rankRounds } = summarizeRecords(ownReports, peer.docs.map((doc) => doc.data()));
       syncProfile(uid, confirmed).catch(logProfileSyncError);
+      syncRankRounds(rankRounds).catch(logRankSyncError);
       return { totals, recent };
     },
     async loadProfile(uid) {
