@@ -1,1 +1,1 @@
-window.OMOK_GAME_VERSION = {"number": "1.0.16", "fingerprint": "18591b846666880a5fb33079e4983a534166ed2c0920cacceed0da0288f16e3c"};
+window.OMOK_GAME_VERSION = {"number": "1.0.17", "fingerprint": "94a3a8de539963ab26dbd0f4fec02753667e6ef9a2173df1c9d628012d68f4f8"};

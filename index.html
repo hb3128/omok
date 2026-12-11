@@ -1030,6 +1030,10 @@
       <form method="dialog"><button type="submit" class="btn-secondary" autofocus>닫기</button></form>
     </div>
     <section class="patch-notes-entry">
+      <h3>1.0.17</h3>
+      <ul><li>진행 중인 온라인 대국에서 나가면 기권으로 처리되어 상대가 승리합니다.</li></ul>
+    </section>
+    <section class="patch-notes-entry">
       <h3>1.0.16</h3>
       <ul><li>착수 타이머에 남은 시간 게이지를 추가했습니다. 5초 이하부터는 게이지가 붉게 표시됩니다.</li></ul>
     </section>
@@ -1191,6 +1195,7 @@
       const openingCountdown = $("opening-countdown"), openingLabel = $("opening-countdown-label"), openingNumber = $("opening-countdown-number");
       const OPENING_COUNTDOWN_MS = 5000;
       let openingInterval = null;
+      let leaveRequestTimeout = null;
 
       const victoryBackdrop = $("victory-backdrop"), vEmblem = $("v-emblem"), vKicker = $("v-kicker"), vTitle = $("v-title"), vSub = $("v-sub");
       const vBlackSide = $("v-black-side"), vWhiteSide = $("v-white-side"), vBlackName = $("v-black-name"), vWhiteName = $("v-white-name");
@@ -1515,7 +1520,7 @@
           accounts = await connectAccounts(firebaseConfig);
           accounts.observeUser((user) => {
             const accountChanged = accountUser && accountUser.uid !== user?.uid;
-            if (accountChanged && state.screen === "game") leaveBtn.click();
+            if (accountChanged && state.screen === "game") exitRoom();
             if (accountChanged && localTest) closeLocalTest(false);
             accountUser = user;
             const signedIn = Boolean(user);
@@ -3270,7 +3275,7 @@
       }
 
       function canLocalPlayerAct() {
-        if (!canPlayTurn()) return false;
+        if (leaveRequestTimeout !== null || !canPlayTurn()) return false;
         if (state.turnLimit && (!state.turnDeadline || performance.now() >= state.turnDeadline)) return false;
         return state.mode === "local" || state.turn === state.myColor;
       }
@@ -3432,13 +3437,14 @@
           turnHint.textContent = watch.notice || state.resultReason;
         }
         const inOnline = state.mode === "online";
-        const locked = state.inMiniGame || state.preparing || (inOnline && !state.gameStarted);
+        const locked = state.inMiniGame || state.preparing || leaveRequestTimeout !== null || (inOnline && !state.gameStarted);
         undoBtn.disabled = locked || state.moves.length === 0 || state.winner !== 0 || (inOnline && !state.connected);
         resignBtn.disabled = locked || state.winner !== 0 || (inOnline && !state.connected);
         rematchBtn.disabled = locked || (inOnline && !state.connected);
         gameScreen.classList.toggle("is-watching", watching);
         undoBtn.hidden = rematchBtn.hidden = resignBtn.hidden = bannerRematchBtn.hidden = watching;
-        leaveBtn.textContent = watching ? "관전 나가기" : "🚪 방 나가기";
+        leaveBtn.disabled = leaveRequestTimeout !== null;
+        leaveBtn.textContent = watching ? "관전 나가기" : inOnline && canPlayTurn() ? "🚪 기권하고 나가기" : "🚪 방 나가기";
         chatCard.style.display = inOnline || (watching && watch.chatEnabled) ? "flex" : "none";
         chatTitle.textContent = watching ? "💬 관전자 채팅" : "💬 대화창";
         if (watching) {
@@ -3590,7 +3596,9 @@
       });
 
       function announceForfeit(loser, reason) {
-        if (state.mode === "online") publishToPeer({ type: "forfeit", loser, reason, roundId: state.roundId });
+        if (state.mode === "online") publishToPeer({
+          type: "forfeit", loser, reason: reason === "leave" ? "resign" : reason, left: reason === "leave", roundId: state.roundId,
+        });
         finishForfeit(loser, reason);
       }
 
@@ -3600,7 +3608,7 @@
         state.winner = loser === BLACK ? WHITE : BLACK;
         state.resultReason = reason === "timeout"
           ? `${loser === BLACK ? "흑돌" : "백돌"}의 착수 시간이 초과되었습니다.`
-          : "기권으로 대국이 종료되었습니다.";
+          : reason === "leave" ? "대국 중 퇴장으로 기권 처리되었습니다." : "기권으로 대국이 종료되었습니다.";
         if (state.mode === "online" && state.winner !== state.myColor) playDefeatSound();
         else playWinSound();
         recordRoundResult();
@@ -3635,16 +3643,32 @@
       rematchBtn.addEventListener("click", triggerRematch);
       bannerRematchBtn.addEventListener("click", triggerRematch);
 
-      leaveBtn.addEventListener("click", () => {
+      function exitRoom() {
         stopAnimLoop(); hideVictoryModal(); hideMiniGameModal();
         if (state.mode === "online" && client && client.connected) {
           if (state.role === "host") deleteRoomDirectory();
           publishToPeer({ type: "peer_left" });
         }
-        cleanupRoomNetwork();
+        cleanupRoomNetwork(true);
         history.replaceState(null, "", location.pathname);
         state.mode = "lobby"; state.gameStarted = false; state.firstTurnDecided = false;
         showScreen("lobby");
+      }
+
+      leaveBtn.addEventListener("click", () => {
+        if (leaveRequestTimeout !== null) return;
+        if (state.mode !== "online" || !canPlayTurn()) { exitRoom(); return; }
+        if (state.role === "host") {
+          if (!expireTurnIfNeeded()) announceForfeit(state.myColor, "leave");
+          queueMicrotask(exitRoom);
+          return;
+        }
+        leaveRequestTimeout = setTimeout(() => {
+          exitRoom();
+          showToast("상대방의 기권 처리 응답을 받지 못했습니다.");
+        }, 5000);
+        updateUI();
+        publishToPeer({ type: "resign", leaving: true, roundId: state.roundId });
       });
 
       // =========================================
@@ -3896,8 +3920,10 @@
         }, 10000);
       }
 
-      function cleanupRoomNetwork() {
+      function cleanupRoomNetwork(graceful = false) {
         clearTimeout(connectTimeout); clearInterval(helloInterval); clearInterval(roomHeartbeatInterval);
+        clearTimeout(leaveRequestTimeout);
+        leaveRequestTimeout = null;
         stopTurnClock();
         stopOpeningCountdown();
         state.peerReady = false;
@@ -3908,7 +3934,7 @@
         if (client) {
           const watching = state.mode === "spectator";
           if (watching) sendWatchPresence(false);
-          try { client.end(!watching); } catch (_) {}
+          try { client.end(!watching && !graceful); } catch (_) {}
           client = null;
         }
         spectators.clear();
@@ -4173,6 +4199,7 @@
             if (state.turnLimit && (state.role !== "guest" || msg.revision !== state.turnRevision)) return;
             if (!state.turnLimit && msg.color === state.myColor) return;
             applyMove(msg.r, msg.c, msg.color);
+            if (state.winner && leaveRequestTimeout !== null) exitRoom();
             break;
 
           case "spectators":
@@ -4226,13 +4253,14 @@
 
           case "resign":
             if (!isRoundPeer(msg) || state.role !== "host" || !canPlayTurn() || expireTurnIfNeeded()) return;
-            announceForfeit(state.myColor === BLACK ? WHITE : BLACK, "resign");
+            announceForfeit(state.myColor === BLACK ? WHITE : BLACK, msg.leaving === true ? "leave" : "resign");
             break;
 
           case "forfeit":
             if (!isRoundPeer(msg) || state.role !== "guest" || state.winner !== 0 || state.preparing
               || (msg.loser !== BLACK && msg.loser !== WHITE) || (msg.reason !== "timeout" && msg.reason !== "resign")) return;
-            finishForfeit(msg.loser, msg.reason);
+            finishForfeit(msg.loser, msg.reason === "resign" && msg.left === true ? "leave" : msg.reason);
+            if (leaveRequestTimeout !== null) exitRoom();
             break;
 
           case "rematch_req":
