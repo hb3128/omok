@@ -632,7 +632,7 @@
       opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 70; box-shadow: 0 10px 25px rgba(0,0,0,0.55);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  </style>
+</style>
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
@@ -1029,6 +1029,14 @@
       <h2 id="patch-notes-title">패치노트</h2>
       <form method="dialog"><button type="submit" class="btn-secondary" autofocus>닫기</button></form>
     </div>
+    <section class="patch-notes-entry">
+      <h3>1.0.26</h3>
+      <ul><li>흑돌의 삼삼 판정에서 연장 수가 오목을 완성하거나 연쇄 금수가 되는 경우를 바로잡았습니다.</li></ul>
+    </section>
+    <section class="patch-notes-entry">
+      <h3>1.0.25</h3>
+      <ul><li>루미큐브 게임과 게임 전환 메뉴를 제거했습니다.</li></ul>
+    </section>
     <section class="patch-notes-entry">
       <h3>1.0.17</h3>
       <ul><li>진행 중인 온라인 대국에서 나가면 기권으로 처리되어 상대가 승리합니다.</li></ul>
@@ -1847,7 +1855,7 @@
         activeRooms.clear();
         renderRoomList();
 
-        if (brokerIdx >= BROKERS.length) {
+        if (!relay || brokerIdx >= BROKERS.length) {
           lobbyBrokerBadge.textContent = "연결 실패 (방 코드 입장 가능)";
           setConnStatus("", "로비 오프라인");
           return;
@@ -2958,57 +2966,53 @@
         }
         return keys;
       }
-      function isForbiddenInternal(board, r, c, depth) {
+      function openThreeExtensions(slice, r, c, dr, dc) {
+        const extensions = [];
+        // Index 5 is the candidate. Both ends must complete exactly five.
+        for (let start = 2; start <= 5; start++) {
+          if (slice[start - 1] !== EMPTY || slice[start + 4] !== EMPTY ||
+              slice[start - 2] === BLACK || slice[start + 5] === BLACK) continue;
+          let gap = -1;
+          for (let i = start; i < start + 4; i++) {
+            if (slice[i] === BLACK) continue;
+            if (slice[i] !== EMPTY || gap !== -1) { gap = -1; break; }
+            gap = i;
+          }
+          if (gap !== -1) extensions.push([r + (gap - 5) * dr, c + (gap - 5) * dc]);
+        }
+        return extensions;
+      }
+      function isForbiddenInternal(board, r, c, asExtension = false) {
         if (board[r][c] !== EMPTY) return false;
         board[r][c] = BLACK;
         try {
-          if (isExactFiveMove(board, r, c)) return false;
+          // RIF 3 and 9.2: five wins, but cannot serve as a three's extension.
+          if (isExactFiveMove(board, r, c)) return asExtension;
           if (isOverlineMove(board, r, c)) return true;
-          let fours = 0, threes = 0;
+          let fours = 0;
+          const candidates = [];
           for (const [dr, dc] of DIRS) {
             const slice = getLineSlice(board, r, c, dr, dc);
-            const fourKeys = getFourKeysOnSlice(slice);
-            fours += fourKeys.size;
+            fours += getFourKeysOnSlice(slice).size;
             if (fours >= 2) return true;
-            if (fourKeys.size === 0 && depth < 3) {
-              let foundOpenThree = false;
-              for (let step = -4; step <= 4; step++) {
-                if (step === 0) continue;
-                const nr = r + step * dr, nc = c + step * dc;
-                if (!inBounds(nr, nc) || board[nr][nc] !== EMPTY) continue;
-                board[nr][nc] = BLACK;
-                const extSlice = getLineSlice(board, nr, nc, dr, dc), rIdx = 5 - step;
-                let makesOpenFourWithR = false;
-                if (rIdx >= 0 && rIdx < extSlice.length) {
-                  const counts = new Map();
-                  for (let k = 0; k < extSlice.length; k++) {
-                    if (extSlice[k] !== EMPTY) continue;
-                    extSlice[k] = BLACK;
-                    let l = k, h = k;
-                    while (l - 1 >= 0 && extSlice[l - 1] === BLACK) l--;
-                    while (h + 1 < extSlice.length && extSlice[h + 1] === BLACK) h++;
-                    if (h - l + 1 === 5 && l <= 5 && 5 <= h && l <= rIdx && rIdx <= h) {
-                      const existing = []; for (let p = l; p <= h; p++) if (p !== k) existing.push(p);
-                      const key = existing.join(","); counts.set(key, (counts.get(key) || 0) + 1);
-                    }
-                    extSlice[k] = EMPTY;
-                  }
-                  for (const cnt of counts.values()) if (cnt >= 2) { makesOpenFourWithR = true; break; }
-                }
-                board[nr][nc] = EMPTY;
-                if (makesOpenFourWithR && !isForbiddenInternal(board, nr, nc, depth + 1)) { foundOpenThree = true; break; }
-              }
-              if (foundOpenThree) threes++;
-              if (threes >= 2) return true;
+            const extensions = openThreeExtensions(slice, r, c, dr, dc);
+            if (extensions.length) candidates.push(extensions);
+          }
+          // Each recursion adds a stone. Only investigate possible double-threes.
+          let threes = 0;
+          for (let i = 0; i < candidates.length; i++) {
+            if (threes + candidates.length - i < 2) return false;
+            if (candidates[i].some(([nr, nc]) => !isForbiddenInternal(board, nr, nc, true))) {
+              if (++threes === 2) return true;
             }
           }
-          return fours >= 2 || threes >= 2;
+          return false;
         } finally { board[r][c] = EMPTY; }
       }
       function computeForbiddenMap() {
         const map = createEmptyBoolBoard();
         if (state.winner !== 0 || state.turn !== BLACK) { state.forbidden = map; return; }
-        for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) if (state.board[r][c] === EMPTY) map[r][c] = isForbiddenInternal(state.board, r, c, 0);
+        for (let r = 0; r < BOARD_SIZE; r++) for (let c = 0; c < BOARD_SIZE; c++) if (state.board[r][c] === EMPTY) map[r][c] = isForbiddenInternal(state.board, r, c);
         state.forbidden = map;
       }
 
